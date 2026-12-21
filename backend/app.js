@@ -9,6 +9,7 @@ const compression = require('compression');
 const morgan = require('morgan');
 const { notFound, errorHandler } = require('./middleware/errors');
 require('./data/store'); // prepares DATA_DIR at startup
+const booksRouter = require('./routes/books');
 
 const app = express();
 
@@ -30,6 +31,9 @@ if (process.env.NODE_ENV !== 'test') {
 app.get('/api/health', (req, res) => {
   res.json({ success: true, status: 'ok', uptime: process.uptime() });
 });
+
+// Routes
+app.use('/api/books', booksRouter);
 
 // 404 and errors - always last
 app.use(notFound);

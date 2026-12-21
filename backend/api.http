@@ -11,3 +11,6 @@ POST {{baseUrl}}/api/health
 Content-Type: application/json
 
 { "a": 
+
+### Book catalog, with available copies
+GET {{baseUrl}}/api/books
