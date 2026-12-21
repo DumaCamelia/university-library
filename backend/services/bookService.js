@@ -27,6 +27,13 @@ const withAvailability = (books, copies) =>
 /** The whole catalog, with the available copies of each book. */
 const listBooks = () => withAvailability(readData('books'), readData('copies'));
 
+/**
+ * One book of the catalog, with its available copies.
+ * @param {number} id
+ * @returns {object|undefined} undefined when the book does not exist
+ */
+const getBook = (id) => listBooks().find((book) => book.id === id);
+
 /** Lower-cases a text so that searches ignore letter case. */
 const normalize = (text) => String(text).toLowerCase();
 
@@ -78,4 +85,4 @@ const searchBooks = ({ filters, page, limit }) => {
   return { books: items, pagination };
 };
 
-module.exports = { withAvailability, listBooks, filterBooks, paginate, searchBooks };
+module.exports = { withAvailability, listBooks, getBook, filterBooks, paginate, searchBooks };

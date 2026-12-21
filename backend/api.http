@@ -32,3 +32,12 @@ GET {{baseUrl}}/api/books?domain=React&page=1&limit=2
 
 ### Invalid page - 400
 GET {{baseUrl}}/api/books?page=0
+
+### One book by id
+GET {{baseUrl}}/api/books/1
+
+### Book that does not exist - 404
+GET {{baseUrl}}/api/books/9999
+
+### Invalid id - 400
+GET {{baseUrl}}/api/books/abc

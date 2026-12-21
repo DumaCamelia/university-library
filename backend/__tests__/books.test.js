@@ -5,7 +5,7 @@ import { createTestApp } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { app, cleanup } = createTestApp();
-const { withAvailability, filterBooks, paginate } = require('../services/bookService.js');
+const { withAvailability, filterBooks, getBook, paginate } = require('../services/bookService.js');
 afterAll(cleanup);
 
 describe('withAvailability', () => {
@@ -135,5 +135,34 @@ describe('GET /api/books - search and pagination', () => {
 
   it('ignores a repeated parameter instead of failing', async () => {
     await request(app).get('/api/books?title=a&title=b').expect(200);
+  });
+});
+
+describe('getBook', () => {
+  it('returns the book with its availability', () => {
+    expect(getBook(1)).toMatchObject({ id: 1, totalCopies: 2, availableCopies: 2 });
+  });
+
+  it('returns undefined for an unknown id', () => {
+    expect(getBook(9999)).toBeUndefined();
+  });
+});
+
+describe('GET /api/books/:id', () => {
+  it('returns one book with its copies count', async () => {
+    const res = await request(app).get('/api/books/1').expect(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.book).toMatchObject({ id: 1, totalCopies: 2, availableCopies: 2 });
+    expect(res.body.book.title).toEqual(expect.any(String));
+  });
+
+  it('returns 404 when the book does not exist', async () => {
+    const res = await request(app).get('/api/books/9999').expect(404);
+    expect(res.body).toEqual({ success: false, message: 'Book 9999 does not exist' });
+  });
+
+  it.each(['abc', '0', '-3', '1.5'])('returns 400 for the invalid id "%s"', async (id) => {
+    const res = await request(app).get(`/api/books/${id}`).expect(400);
+    expect(res.body.success).toBe(false);
   });
 });
