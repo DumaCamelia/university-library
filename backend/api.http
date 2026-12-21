@@ -14,3 +14,21 @@ Content-Type: application/json
 
 ### Book catalog, with available copies
 GET {{baseUrl}}/api/books
+
+### Search by title
+GET {{baseUrl}}/api/books?title=react
+
+### Search by author
+GET {{baseUrl}}/api/books?author=banks
+
+### Search by ISBN (with or without hyphens)
+GET {{baseUrl}}/api/books?isbn=9781491954461
+
+### Filter by domain
+GET {{baseUrl}}/api/books?domain=React
+
+### Combined filters with pagination
+GET {{baseUrl}}/api/books?domain=React&page=1&limit=2
+
+### Invalid page - 400
+GET {{baseUrl}}/api/books?page=0
