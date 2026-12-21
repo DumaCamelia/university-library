@@ -58,6 +58,22 @@ const signAccessToken = (user) => {
 };
 
 /**
+ * Verifies a token: signature, algorithm, issuer, audience and expiry.
+ * @param {string} token
+ * @returns {object} the payload ({ sub, role, iat, exp, ... })
+ * @throws {Error} jsonwebtoken errors; TokenExpiredError means the token has expired
+ */
+const verifyAccessToken = (token) =>
+  jwt.verify(token, getJwtSecret(), {
+    algorithms: ['HS256'], // allow-list: a token with "alg": "none" or another algorithm is rejected
+    issuer: JWT_ISSUER,
+    audience: JWT_AUDIENCE,
+  });
+
+/** Finds a user by id (the token carries the id as a string). Undefined if there is none. */
+const findUserById = (id) => readData('users').find((user) => String(user.id) === String(id));
+
+/**
  * Checks the e-mail and the password.
  * A hash is ALWAYS compared (the dummy one for an unknown e-mail), to keep the timing equal.
  * @returns {Promise<object|null>} the user, or null when the credentials are wrong
@@ -75,5 +91,7 @@ module.exports = {
   normalizeEmail,
   toPublicUser,
   signAccessToken,
+  verifyAccessToken,
+  findUserById,
   verifyCredentials,
 };

@@ -63,3 +63,10 @@ POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 { "email": "student@example.com" }
+
+### Authenticated user - 200 with a valid token, 401 without one
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### No token - 401
+GET {{baseUrl}}/api/auth/me

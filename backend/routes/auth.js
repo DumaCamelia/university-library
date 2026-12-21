@@ -4,6 +4,7 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { HttpError } = require('../middleware/errors');
+const { authenticate } = require('../middleware/auth');
 const {
   MAX_PASSWORD_BYTES,
   toPublicUser,
@@ -53,6 +54,14 @@ router.post('/login', loginLimiter, async (req, res) => {
   const { token, expiresAt } = signAccessToken(user);
   console.info(`[auth] login succeeded - user ${user.id}`);
   res.json({ success: true, token, expiresAt, user: toPublicUser(user) });
+});
+
+/**
+ * GET /api/auth/me - the authenticated user (Authorization: Bearer <token>).
+ * 401 without a valid token.
+ */
+router.get('/me', authenticate, (req, res) => {
+  res.json({ success: true, user: req.user });
 });
 
 module.exports = router;
