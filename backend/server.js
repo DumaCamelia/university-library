@@ -6,6 +6,18 @@
 require('dotenv').config({ quiet: true });
 
 const app = require('./app');
+const { getJwtSecret } = require('./services/authService');
+
+// Fail fast: without a valid JWT_SECRET the server refuses to start
+try {
+  getJwtSecret();
+} catch (error) {
+  console.error(error.message);
+  console.error(
+    'Generate one with: node -e "console.log(require(\'node:crypto\').randomBytes(32).toString(\'base64url\'))"'
+  );
+  process.exit(1);
+}
 
 const PORT = process.env.PORT || 3000;
 

@@ -11,6 +11,7 @@ export default defineConfig({
     // Environment variables for tests only - tests do not depend on .env
     env: {
       NODE_ENV: 'test', // no morgan logging
+      JWT_SECRET: 'test-secret-only-for-automated-tests-0123456789', // never a real secret
     },
     silent: 'passed-only', // console output shows only for failing tests
   },

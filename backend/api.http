@@ -41,3 +41,25 @@ GET {{baseUrl}}/api/books/9999
 
 ### Invalid id - 400
 GET {{baseUrl}}/api/books/abc
+
+### Login (the response is saved as "login")
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "student@example.com", "password": "your-password" }
+
+### Token from the "login" request
+@token = {{login.response.body.$.token}}
+
+### Wrong credentials - 401
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "student@example.com", "password": "wrong-password" }
+
+### Missing password - 400
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "student@example.com" }
