@@ -1,0 +1,27 @@
+# Dependencies (reinstalled with npm install)
+node_modules/
+
+# Environment variables - contain secrets
+.env
+.env.local
+.env.*.local
+
+# Build output and reports
+dist/
+build/
+coverage/
+
+# Logs
+npm-debug.log*
+
+# System and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Data created by the application (accounts, loans, reservations) and temp files
+backend/data/users.json
+backend/data/loans.json
+backend/data/reservations.json
+backend/data/*.tmp

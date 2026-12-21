@@ -1,0 +1,160 @@
+{
+  "copies": [
+    {
+      "id": 1,
+      "bookId": 1,
+      "code": "LIB-0001-01",
+      "status": "available"
+    },
+    {
+      "id": 2,
+      "bookId": 1,
+      "code": "LIB-0001-02",
+      "status": "available"
+    },
+    {
+      "id": 3,
+      "bookId": 2,
+      "code": "LIB-0002-01",
+      "status": "available"
+    },
+    {
+      "id": 4,
+      "bookId": 2,
+      "code": "LIB-0002-02",
+      "status": "available"
+    },
+    {
+      "id": 5,
+      "bookId": 3,
+      "code": "LIB-0003-01",
+      "status": "available"
+    },
+    {
+      "id": 6,
+      "bookId": 3,
+      "code": "LIB-0003-02",
+      "status": "available"
+    },
+    {
+      "id": 7,
+      "bookId": 4,
+      "code": "LIB-0004-01",
+      "status": "available"
+    },
+    {
+      "id": 8,
+      "bookId": 4,
+      "code": "LIB-0004-02",
+      "status": "available"
+    },
+    {
+      "id": 9,
+      "bookId": 5,
+      "code": "LIB-0005-01",
+      "status": "available"
+    },
+    {
+      "id": 10,
+      "bookId": 5,
+      "code": "LIB-0005-02",
+      "status": "available"
+    },
+    {
+      "id": 11,
+      "bookId": 6,
+      "code": "LIB-0006-01",
+      "status": "available"
+    },
+    {
+      "id": 12,
+      "bookId": 6,
+      "code": "LIB-0006-02",
+      "status": "available"
+    },
+    {
+      "id": 13,
+      "bookId": 7,
+      "code": "LIB-0007-01",
+      "status": "available"
+    },
+    {
+      "id": 14,
+      "bookId": 7,
+      "code": "LIB-0007-02",
+      "status": "available"
+    },
+    {
+      "id": 15,
+      "bookId": 8,
+      "code": "LIB-0008-01",
+      "status": "available"
+    },
+    {
+      "id": 16,
+      "bookId": 8,
+      "code": "LIB-0008-02",
+      "status": "available"
+    },
+    {
+      "id": 17,
+      "bookId": 9,
+      "code": "LIB-0009-01",
+      "status": "available"
+    },
+    {
+      "id": 18,
+      "bookId": 9,
+      "code": "LIB-0009-02",
+      "status": "available"
+    },
+    {
+      "id": 19,
+      "bookId": 10,
+      "code": "LIB-0010-01",
+      "status": "available"
+    },
+    {
+      "id": 20,
+      "bookId": 10,
+      "code": "LIB-0010-02",
+      "status": "available"
+    },
+    {
+      "id": 21,
+      "bookId": 11,
+      "code": "LIB-0011-01",
+      "status": "available"
+    },
+    {
+      "id": 22,
+      "bookId": 11,
+      "code": "LIB-0011-02",
+      "status": "available"
+    },
+    {
+      "id": 23,
+      "bookId": 12,
+      "code": "LIB-0012-01",
+      "status": "available"
+    },
+    {
+      "id": 24,
+      "bookId": 12,
+      "code": "LIB-0012-02",
+      "status": "available"
+    },
+    {
+      "id": 25,
+      "bookId": 13,
+      "code": "LIB-0013-01",
+      "status": "available"
+    },
+    {
+      "id": 26,
+      "bookId": 13,
+      "code": "LIB-0013-02",
+      "status": "available"
+    }
+  ]
+}

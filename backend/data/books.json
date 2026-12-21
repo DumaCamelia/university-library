@@ -1,0 +1,151 @@
+{
+  "books": [
+    {
+      "id": 1,
+      "title": "MongoDB: The Definitive Guide",
+      "authors": [
+        "Shannon Bradshaw",
+        "Eoin Brazil",
+        "Kristina Chodorow"
+      ],
+      "isbn": "978-1491954461",
+      "domains": [
+        "MongoDB"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Express in Action",
+      "authors": [
+        "Evan M. Hahn"
+      ],
+      "isbn": "978-1617292422",
+      "domains": [
+        "Express"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "React: Up & Running",
+      "authors": [
+        "Stoyan Stefanov"
+      ],
+      "isbn": "978-1491931820",
+      "domains": [
+        "React"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Node.js Design Patterns",
+      "authors": [
+        "Mario Casciaro"
+      ],
+      "isbn": "978-1783287314",
+      "domains": [
+        "Node.js"
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Learning React",
+      "authors": [
+        "Alex Banks",
+        "Eve Porcello"
+      ],
+      "isbn": "978-1491954621",
+      "domains": [
+        "React"
+      ]
+    },
+    {
+      "id": 6,
+      "title": "MongoDB Applied Design Patterns",
+      "authors": [
+        "Rick Copeland"
+      ],
+      "isbn": "978-1449340049",
+      "domains": [
+        "MongoDB"
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Node.js 8 the Right Way",
+      "authors": [
+        "Jim Wilson"
+      ],
+      "isbn": "978-1680501957",
+      "domains": [
+        "Node.js"
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Full-Stack React Projects",
+      "authors": [
+        "Shama Hoque"
+      ],
+      "isbn": "978-1788835534",
+      "domains": [
+        "React"
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Pro Express.js",
+      "authors": [
+        "Azat Mardan"
+      ],
+      "isbn": "978-1484200384",
+      "domains": [
+        "Express"
+      ]
+    },
+    {
+      "id": 10,
+      "title": "MERN Quick Start Guide",
+      "authors": [
+        "Eddy Wilson Iriarte Koroliova"
+      ],
+      "isbn": "978-1787281080",
+      "domains": [
+        "MERN Stack"
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Pro MERN Stack",
+      "authors": [
+        "Vasan Subramanian"
+      ],
+      "isbn": "978-1484243916",
+      "domains": [
+        "MERN Stack"
+      ]
+    },
+    {
+      "id": 12,
+      "title": "MongoDB in Action",
+      "authors": [
+        "Kyle Banker"
+      ],
+      "isbn": "978-1617291609",
+      "domains": [
+        "MongoDB"
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Learning React: Modern Patterns for Developing React Apps",
+      "authors": [
+        "Alex Banks",
+        "Eve Porcello"
+      ],
+      "isbn": "978-1492051725",
+      "domains": [
+        "React"
+      ]
+    }
+  ]
+}
