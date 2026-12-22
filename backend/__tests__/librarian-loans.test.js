@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const { app, dataDir, cleanup } = createTestApp();
 const { signAccessToken } = require('../services/authService.js');
 const { readData, writeData } = require('../data/store.js');
-const { registerLoan, returnLoan } = require('../services/loanService.js');
+const { registerLoan, returnLoan, extendLoan } = require('../services/loanService.js');
 const { computeDueDate, computePenalty } = require('../services/loanRules.js');
 
 const librarian = addUser(dataDir, { id: 1, name: 'Bob', email: 'bob@example.com', role: 'librarian' });
@@ -202,5 +202,60 @@ describe('returnLoan', () => {
   it('is free of penalty on the due moment itself', () => {
     writeData('loans', [...readData('loans'), oldLoan(301, 2, 22)]);
     expect(returnLoan(301, new Date('2025-01-15T10:00:00.000Z')).penalty).toBe(0);
+  });
+});
+
+describe('PATCH /api/librarian/loans/:id/extend', () => {
+  const extend = (id) => request(app).patch(`/api/librarian/loans/${id}/extend`).set(asLibrarian);
+
+  it('returns 401 without a token and 403 for a student', async () => {
+    await request(app).patch('/api/librarian/loans/1/extend').expect(401);
+    await request(app).patch('/api/librarian/loans/1/extend').set(asStudent).expect(403);
+  });
+
+  it('adds 7 days to the due date and marks the loan as extended', async () => {
+    const loan = (await borrow(2, 2).expect(201)).body.loan;
+    const res = await extend(loan.id).expect(200);
+
+    const expected = new Date(new Date(loan.dueDate).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    expect(res.body.loan).toMatchObject({ id: loan.id, extended: true, dueDate: expected, returnedAt: null });
+    expect(readData('loans').find((candidate) => candidate.id === loan.id).dueDate).toBe(expected); // saved
+  });
+
+  it('returns 409 for a second extension and keeps the due date', async () => {
+    const loan = readData('loans').find((candidate) => candidate.extended && candidate.userId === 2 && candidate.copyId === 2);
+    const res = await extend(loan.id).expect(409);
+    expect(res.body.message).toBe(`Loan ${loan.id} was already extended once`);
+    expect(readData('loans').find((candidate) => candidate.id === loan.id).dueDate).toBe(loan.dueDate);
+  });
+
+  it('returns 409 for a loan that was already returned', async () => {
+    await extend(1).expect(409); // loan 1 was returned in the tests above
+  });
+
+  it('also extends a late loan', async () => {
+    writeData('loans', [...readData('loans'), oldLoan(400, 2, 24)]); // due on 2025-01-15
+    const res = await extend(400).expect(200);
+    expect(res.body.loan.dueDate).toBe('2025-01-22T10:00:00.000Z');
+  });
+
+  it('returns 404 when the loan does not exist', async () => {
+    await extend(9999).expect(404);
+  });
+
+  it.each(['abc', '0', '-1'])('returns 400 for the id "%s"', async (id) => {
+    await extend(id).expect(400);
+  });
+});
+
+describe('a penalty after an extension', () => {
+  it('is calculated from the extended due date', () => {
+    writeData('loans', [...readData('loans'), oldLoan(401, 2, 18)]); // due 2025-01-15T10:00
+    extendLoan(401); // new due date 2025-01-22T10:00
+    expect(returnLoan(401, new Date('2025-01-22T10:00:00.000Z')).penalty).toBe(0);
+
+    writeData('loans', [...readData('loans'), oldLoan(402, 2, 12)]);
+    extendLoan(402);
+    expect(returnLoan(402, new Date('2025-01-24T10:00:00.000Z')).penalty).toBe(1); // 2 days after the new date
   });
 });

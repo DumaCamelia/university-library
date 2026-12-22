@@ -4,7 +4,7 @@
  */
 const { readData, writeData } = require('../data/store');
 const { HttpError } = require('../middleware/errors');
-const { MAX_ACTIVE_LOANS, computeDueDate, computePenalty } = require('./loanRules');
+const { MAX_ACTIVE_LOANS, computeDueDate, extendDueDate, computePenalty } = require('./loanRules');
 
 /** A loan is active until the book is returned: late and not returned still counts as active. */
 const isActive = (loan) => loan.returnedAt === null;
@@ -83,4 +83,25 @@ const returnLoan = (id, now = new Date()) => {
   return toLoanView(loan);
 };
 
-module.exports = { isActive, toLoanView, registerLoan, returnLoan };
+/**
+ * Extends a loan by 7 days. Only one extension per loan.
+ * (A reservation by another student will block the extension in T5.3.)
+ * @param {number} id the loan id
+ * @returns {object} the loan, with the new due date
+ * @throws {HttpError} 404 when the loan does not exist;
+ *   409 when it was already returned or already extended once
+ */
+const extendLoan = (id) => {
+  const loans = readData('loans');
+  const loan = loans.find((candidate) => candidate.id === id);
+  if (!loan) throw new HttpError(404, `Loan ${id} does not exist`);
+  if (!isActive(loan)) throw new HttpError(409, `Loan ${id} was already returned`);
+  if (loan.extended) throw new HttpError(409, `Loan ${id} was already extended once`);
+
+  loan.dueDate = extendDueDate(loan.dueDate);
+  loan.extended = true;
+  writeData('loans', loans);
+  return toLoanView(loan);
+};
+
+module.exports = { isActive, toLoanView, registerLoan, returnLoan, extendLoan };

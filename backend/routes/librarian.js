@@ -10,7 +10,7 @@ const { validateBookInput } = require('../services/bookValidation');
 const { createBook, updateBook } = require('../services/bookService');
 const { STATUSES, parseCode, createCopy, setCopyStatus, listCopies } = require('../services/copyService');
 const { listStudents } = require('../services/userService');
-const { registerLoan, returnLoan } = require('../services/loanService');
+const { registerLoan, returnLoan, extendLoan } = require('../services/loanService');
 
 const router = express.Router();
 
@@ -109,6 +109,15 @@ router.post('/loans', (req, res) => {
 router.patch('/loans/:id/return', (req, res) => {
   const id = parseId(req.params.id, 'loan id');
   res.json({ success: true, loan: returnLoan(id) });
+});
+
+/**
+ * PATCH /api/librarian/loans/:id/extend - extends a loan by 7 days (only once).
+ * 200 extended, 400 invalid id, 404 no such loan, 409 already returned or already extended.
+ */
+router.patch('/loans/:id/extend', (req, res) => {
+  const id = parseId(req.params.id, 'loan id');
+  res.json({ success: true, loan: extendLoan(id) });
 });
 
 module.exports = router;

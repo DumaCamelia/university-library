@@ -147,3 +147,7 @@ Content-Type: application/json
 ### Return a book: saves the penalty and frees the copy - 200 (409 if already returned)
 PATCH {{baseUrl}}/api/librarian/loans/1/return
 Authorization: Bearer {{token}}
+
+### Extend a loan by 7 days (only once) - 200, then 409
+PATCH {{baseUrl}}/api/librarian/loans/1/extend
+Authorization: Bearer {{token}}
