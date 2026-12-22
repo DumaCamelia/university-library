@@ -143,3 +143,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "userId": 2, "copyId": 1 }
+
+### Return a book: saves the penalty and frees the copy - 200 (409 if already returned)
+PATCH {{baseUrl}}/api/librarian/loans/1/return
+Authorization: Bearer {{token}}

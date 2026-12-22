@@ -10,7 +10,7 @@ const { validateBookInput } = require('../services/bookValidation');
 const { createBook, updateBook } = require('../services/bookService');
 const { STATUSES, parseCode, createCopy, setCopyStatus, listCopies } = require('../services/copyService');
 const { listStudents } = require('../services/userService');
-const { registerLoan } = require('../services/loanService');
+const { registerLoan, returnLoan } = require('../services/loanService');
 
 const router = express.Router();
 
@@ -99,6 +99,16 @@ router.post('/loans', (req, res) => {
   const userId = parseBodyId(req.body?.userId, 'userId');
   const copyId = parseBodyId(req.body?.copyId, 'copyId');
   res.status(201).json({ success: true, loan: registerLoan({ userId, copyId }) });
+});
+
+/**
+ * PATCH /api/librarian/loans/:id/return - registers the return of a book.
+ * The penalty (0.50 RON for each day of delay) is calculated and saved, and the copy becomes available.
+ * 200 returned, 400 invalid id, 404 no such loan, 409 already returned.
+ */
+router.patch('/loans/:id/return', (req, res) => {
+  const id = parseId(req.params.id, 'loan id');
+  res.json({ success: true, loan: returnLoan(id) });
 });
 
 module.exports = router;

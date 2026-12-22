@@ -7,8 +7,8 @@ const require = createRequire(import.meta.url);
 const { app, dataDir, cleanup } = createTestApp();
 const { signAccessToken } = require('../services/authService.js');
 const { readData, writeData } = require('../data/store.js');
-const { registerLoan } = require('../services/loanService.js');
-const { computeDueDate } = require('../services/loanRules.js');
+const { registerLoan, returnLoan } = require('../services/loanService.js');
+const { computeDueDate, computePenalty } = require('../services/loanRules.js');
 
 const librarian = addUser(dataDir, { id: 1, name: 'Bob', email: 'bob@example.com', role: 'librarian' });
 const ana = addUser(dataDir, { id: 2, name: 'Ana', email: 'ana@example.com', role: 'student' });
@@ -135,5 +135,72 @@ describe('registerLoan', () => {
     const loan = registerLoan({ userId: 2, copyId: 23 }, now);
     expect(loan.loanedAt).toBe('2026-03-01T09:00:00.000Z');
     expect(loan.dueDate).toBe('2026-03-15T09:00:00.000Z');
+  });
+});
+
+describe('PATCH /api/librarian/loans/:id/return', () => {
+  const giveBack = (id) => request(app).patch(`/api/librarian/loans/${id}/return`).set(asLibrarian);
+
+  it('returns 401 without a token and 403 for a student', async () => {
+    await request(app).patch('/api/librarian/loans/1/return').expect(401);
+    await request(app).patch('/api/librarian/loans/1/return').set(asStudent).expect(403);
+  });
+
+  it('closes a loan returned on time: no penalty, the copy is available again', async () => {
+    const res = await giveBack(1).expect(200);
+    expect(res.body.loan).toMatchObject({ id: 1, copyId: 1, penalty: 0, extended: false });
+    expect(new Date(res.body.loan.returnedAt).getTime()).toBeGreaterThan(new Date(res.body.loan.loanedAt).getTime());
+
+    const copy = (await request(app).get('/api/librarian/copies?bookId=1').set(asLibrarian)).body.copies.find((c) => c.id === 1);
+    expect(copy.status).toBe('available');
+    expect((await request(app).get('/api/books/1')).body.book.availableCopies).toBe(2);
+  });
+
+  it('returns 409 when the loan was already returned, and keeps the first return', async () => {
+    const first = readData('loans').find((loan) => loan.id === 1);
+    const res = await giveBack(1).expect(409);
+    expect(res.body.message).toBe('Loan 1 was already returned');
+    expect(readData('loans').find((loan) => loan.id === 1)).toEqual(first);
+  });
+
+  it('saves the penalty of a late return: 0.50 RON for each day of delay', async () => {
+    const loans = readData('loans');
+    writeData('loans', [...loans, oldLoan(200, 2, 25)]); // due on 2025-01-15, returned now
+    const copies = readData('copies');
+    copies.find((copy) => copy.id === 25).status = 'borrowed';
+    writeData('copies', copies);
+
+    const res = await giveBack(200).expect(200);
+    const { dueDate, returnedAt, penalty } = res.body.loan;
+    expect(penalty).toBeGreaterThan(0);
+    expect(penalty).toBe(computePenalty(dueDate, returnedAt));
+    expect(readData('loans').find((loan) => loan.id === 200).penalty).toBe(penalty); // saved, not only shown
+    expect(readData('copies').find((copy) => copy.id === 25).status).toBe('available');
+  });
+
+  it('returns 404 when the loan does not exist', async () => {
+    const res = await giveBack(9999).expect(404);
+    expect(res.body).toEqual({ success: false, message: 'Loan 9999 does not exist' });
+  });
+
+  it.each(['abc', '0', '-1', '1.5'])('returns 400 for the id "%s"', async (id) => {
+    await giveBack(id).expect(400);
+  });
+});
+
+describe('returnLoan', () => {
+  it('calculates the penalty from the given moment', () => {
+    writeData('loans', [...readData('loans'), oldLoan(300, 2, 26)]); // due 2025-01-15T10:00
+    const copies = readData('copies');
+    copies.find((copy) => copy.id === 26).status = 'borrowed';
+    writeData('copies', copies);
+
+    const loan = returnLoan(300, new Date('2025-01-20T10:00:00.000Z')); // exactly 5 days late
+    expect(loan).toMatchObject({ returnedAt: '2025-01-20T10:00:00.000Z', penalty: 2.5 });
+  });
+
+  it('is free of penalty on the due moment itself', () => {
+    writeData('loans', [...readData('loans'), oldLoan(301, 2, 22)]);
+    expect(returnLoan(301, new Date('2025-01-15T10:00:00.000Z')).penalty).toBe(0);
   });
 });

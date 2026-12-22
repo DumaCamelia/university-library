@@ -4,7 +4,7 @@
  */
 const { readData, writeData } = require('../data/store');
 const { HttpError } = require('../middleware/errors');
-const { MAX_ACTIVE_LOANS, computeDueDate } = require('./loanRules');
+const { MAX_ACTIVE_LOANS, computeDueDate, computePenalty } = require('./loanRules');
 
 /** A loan is active until the book is returned: late and not returned still counts as active. */
 const isActive = (loan) => loan.returnedAt === null;
@@ -57,4 +57,30 @@ const registerLoan = ({ userId, copyId }, now = new Date()) => {
   return toLoanView(loan);
 };
 
-module.exports = { isActive, toLoanView, registerLoan };
+/**
+ * Registers the return of a book: saves the return date and the penalty
+ * (0.50 RON for each day of delay) and puts the copy back on the shelf.
+ * @param {number} id the loan id
+ * @param {Date} [now] the moment of the return (a parameter, so tests can choose it)
+ * @returns {object} the closed loan, with its penalty
+ * @throws {HttpError} 404 when the loan does not exist, 409 when it was already returned
+ */
+const returnLoan = (id, now = new Date()) => {
+  const loans = readData('loans');
+  const loan = loans.find((candidate) => candidate.id === id);
+  if (!loan) throw new HttpError(404, `Loan ${id} does not exist`);
+  if (!isActive(loan)) throw new HttpError(409, `Loan ${id} was already returned`);
+
+  loan.returnedAt = now.toISOString();
+  loan.penalty = computePenalty(loan.dueDate, now);
+
+  const copies = readData('copies');
+  const copy = copies.find((candidate) => candidate.id === loan.copyId);
+  if (copy) copy.status = 'available';
+
+  writeData('loans', loans);
+  writeData('copies', copies);
+  return toLoanView(loan);
+};
+
+module.exports = { isActive, toLoanView, registerLoan, returnLoan };
