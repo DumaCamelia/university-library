@@ -5,11 +5,12 @@
 const express = require('express');
 const { HttpError } = require('../middleware/errors');
 const { authenticate, requireRole } = require('../middleware/auth');
-const { parseId, queryText, queryPositiveInt, readPagination } = require('../middleware/params');
+const { parseId, parseBodyId, queryText, queryPositiveInt, readPagination } = require('../middleware/params');
 const { validateBookInput } = require('../services/bookValidation');
 const { createBook, updateBook } = require('../services/bookService');
 const { STATUSES, parseCode, createCopy, setCopyStatus, listCopies } = require('../services/copyService');
 const { listStudents } = require('../services/userService');
+const { registerLoan } = require('../services/loanService');
 
 const router = express.Router();
 
@@ -86,6 +87,18 @@ router.get('/copies', (req, res) => {
 router.get('/students', (req, res) => {
   const { students, pagination } = listStudents(readPagination(req.query));
   res.json({ success: true, students, pagination });
+});
+
+/**
+ * POST /api/librarian/loans - registers a loan: a student takes a copy for 14 days.
+ * Body: { userId, copyId } - both positive integers
+ * 201 created, 400 invalid body, 404 no such student or copy,
+ * 409 the copy is not available or the student already has 5 active loans.
+ */
+router.post('/loans', (req, res) => {
+  const userId = parseBodyId(req.body?.userId, 'userId');
+  const copyId = parseBodyId(req.body?.copyId, 'copyId');
+  res.status(201).json({ success: true, loan: registerLoan({ userId, copyId }) });
 });
 
 module.exports = router;

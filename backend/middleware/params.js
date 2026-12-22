@@ -19,6 +19,20 @@ const parseId = (value, label) => {
 };
 
 /**
+ * Checks an id sent in a JSON body: it must be a number that is a positive integer.
+ * @param {unknown} value
+ * @param {string} name the field name, used in the error message
+ * @returns {number}
+ * @throws {HttpError} 400 when it is missing or not a positive integer
+ */
+const parseBodyId = (value, name) => {
+  if (!Number.isInteger(value) || value < 1) {
+    throw new HttpError(400, `${name} is required and must be a positive integer`);
+  }
+  return value;
+};
+
+/**
  * Normalizes a query string parameter.
  * If the parameter appears several times (?title=a&title=b), Express passes an array:
  * it is ignored, so .trim() is never called on an array.
@@ -52,4 +66,4 @@ const readPagination = (query) => ({
   limit: Math.min(MAX_LIMIT, queryPositiveInt(query.limit, 'limit', DEFAULT_LIMIT)),
 });
 
-module.exports = { parseId, queryText, queryPositiveInt, readPagination };
+module.exports = { parseId, parseBodyId, queryText, queryPositiveInt, readPagination };

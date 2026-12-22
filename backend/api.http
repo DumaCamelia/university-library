@@ -129,3 +129,17 @@ Authorization: Bearer {{token}}
 ### List the students
 GET {{baseUrl}}/api/librarian/students
 Authorization: Bearer {{token}}
+
+### Register a loan: student 2 takes copy 1 for 14 days - 201
+POST {{baseUrl}}/api/librarian/loans
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "userId": 2, "copyId": 1 }
+
+### The same copy again - 409
+POST {{baseUrl}}/api/librarian/loans
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "userId": 2, "copyId": 1 }
