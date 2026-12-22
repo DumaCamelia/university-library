@@ -5,9 +5,11 @@
 const express = require('express');
 const { HttpError } = require('../middleware/errors');
 const { authenticate, requireRole } = require('../middleware/auth');
-const { parseId } = require('../middleware/params');
+const { parseId, queryText, queryPositiveInt, readPagination } = require('../middleware/params');
 const { validateBookInput } = require('../services/bookValidation');
 const { createBook, updateBook } = require('../services/bookService');
+const { STATUSES, parseCode, createCopy, setCopyStatus, listCopies } = require('../services/copyService');
+const { listStudents } = require('../services/userService');
 
 const router = express.Router();
 
@@ -37,6 +39,53 @@ router.patch('/books/:id', (req, res) => {
   if (errors.length > 0) throw new HttpError(400, errors.join('; '));
 
   res.json({ success: true, book: updateBook(id, value) });
+});
+
+/**
+ * POST /api/librarian/books/:id/copies - adds a copy of a book, available on the shelf.
+ * Body (optional): { code } - a custom code; by default the next one is generated (LIB-0001-03).
+ * 201 created, 400 invalid id or code, 404 no such book, 409 code already used.
+ */
+router.post('/books/:id/copies', (req, res) => {
+  const bookId = parseId(req.params.id, 'book id');
+  const code = parseCode(req.body?.code);
+  res.status(201).json({ success: true, copy: createCopy(bookId, code) });
+});
+
+/**
+ * PATCH /api/librarian/copies/:id - changes the status of a copy.
+ * Body: { status: "available" | "lost" }
+ * 200 updated, 400 invalid id or status, 404 no such copy, 409 the copy is borrowed or reserved.
+ */
+router.patch('/copies/:id', (req, res) => {
+  const id = parseId(req.params.id, 'copy id');
+  res.json({ success: true, copy: setCopyStatus(id, req.body?.status) });
+});
+
+/**
+ * GET /api/librarian/copies - the copies of all books.
+ * Query parameters (optional): status, bookId, page (default 1), limit (default 10, at most 50)
+ * Example: /api/librarian/copies?status=lost&bookId=3
+ */
+router.get('/copies', (req, res) => {
+  const status = queryText(req.query.status);
+  if (status && !STATUSES.includes(status)) {
+    throw new HttpError(400, `Invalid status: "${status}" must be one of: ${STATUSES.join(', ')}`);
+  }
+  const bookId = queryPositiveInt(req.query.bookId, 'bookId', null);
+  const { page, limit } = readPagination(req.query);
+
+  const { copies, pagination } = listCopies({ status, bookId, page, limit });
+  res.json({ success: true, copies, pagination, filters: { status: status || null, bookId } });
+});
+
+/**
+ * GET /api/librarian/students - the student accounts (public data only).
+ * Query parameters (optional): page (default 1), limit (default 10, at most 50)
+ */
+router.get('/students', (req, res) => {
+  const { students, pagination } = listStudents(readPagination(req.query));
+  res.json({ success: true, students, pagination });
 });
 
 module.exports = router;

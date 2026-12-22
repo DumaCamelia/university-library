@@ -4,7 +4,8 @@
  */
 const bcrypt = require('bcryptjs');
 const { readData, writeData } = require('../data/store');
-const { BCRYPT_COST, MAX_PASSWORD_BYTES, normalizeEmail } = require('./authService');
+const { BCRYPT_COST, MAX_PASSWORD_BYTES, normalizeEmail, toPublicUser } = require('./authService');
+const { paginate } = require('./pagination');
 
 const ROLES = ['student', 'librarian'];
 // NIST SP 800-63B: at least 15 characters when the password is the only factor
@@ -52,4 +53,16 @@ const saveUser = async ({ email, name, role, password }) => {
   return { user, created: !existing };
 };
 
-module.exports = { ROLES, MIN_PASSWORD_LENGTH, isValidEmail, validatePassword, saveUser };
+/**
+ * The student accounts (no librarians, no password hashes), one page at a time.
+ * @param {{page: number, limit: number}} options
+ */
+const listStudents = ({ page, limit }) => {
+  const students = readData('users')
+    .filter((user) => user.role === 'student')
+    .map(toPublicUser);
+  const { items, pagination } = paginate(students, page, limit);
+  return { students: items, pagination };
+};
+
+module.exports = { ROLES, MIN_PASSWORD_LENGTH, isValidEmail, validatePassword, saveUser, listStudents };

@@ -5,6 +5,7 @@
 const { readData, writeData } = require('../data/store');
 const { HttpError } = require('../middleware/errors');
 const { cleanIsbn } = require('./isbn');
+const { paginate } = require('./pagination');
 
 /** Status of a copy that can be borrowed. */
 const AVAILABLE = 'available';
@@ -97,23 +98,6 @@ const filterBooks = (books, { title, author, isbn, domain } = {}) =>
       (!isbn || normalizeIsbn(book.isbn).includes(normalizeIsbn(isbn))) &&
       (!domain || book.domains.some((name) => normalize(name) === normalize(domain)))
   );
-
-/**
- * Returns one page of a list, plus the pagination details.
- * Pure function.
- * @param {Array} items
- * @param {number} page 1-based page number
- * @param {number} limit items per page
- * @returns {{items: Array, pagination: {page: number, limit: number, total: number, pages: number}}}
- */
-const paginate = (items, page, limit) => {
-  const total = items.length;
-  const start = (page - 1) * limit;
-  return {
-    items: items.slice(start, start + limit),
-    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
-  };
-};
 
 /**
  * The catalog, with the available copies of each book, filtered and paginated.

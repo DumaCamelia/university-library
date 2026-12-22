@@ -3,34 +3,10 @@
  */
 const express = require('express');
 const { HttpError } = require('../middleware/errors');
-const { parseId } = require('../middleware/params');
+const { parseId, queryText, readPagination } = require('../middleware/params');
 const { getBook, searchBooks } = require('../services/bookService');
 
 const router = express.Router();
-
-const DEFAULT_LIMIT = 10;
-const MAX_LIMIT = 50; // the limit is capped on the server
-
-/**
- * Normalizes a query string parameter.
- * If the parameter appears several times (?title=a&title=b), Express passes an array:
- * it is ignored, so .trim() is never called on an array.
- */
-const queryText = (value) => (typeof value === 'string' ? value.trim() : '');
-
-/**
- * Reads a positive integer from the query string (query values are always text).
- * A missing value gives the default; an invalid one is a 400 error.
- */
-const queryPositiveInt = (value, name, defaultValue) => {
-  const text = queryText(value);
-  if (!text) return defaultValue;
-  const number = Number(text);
-  if (!Number.isInteger(number) || number < 1) {
-    throw new HttpError(400, `Invalid ${name}: "${text}" must be a positive integer`);
-  }
-  return number;
-};
 
 /**
  * GET /api/books - the catalog, with the available copies of each book.
@@ -47,8 +23,7 @@ router.get('/', (req, res) => {
     isbn: queryText(req.query.isbn),
     domain: queryText(req.query.domain),
   };
-  const page = queryPositiveInt(req.query.page, 'page', 1);
-  const limit = Math.min(MAX_LIMIT, queryPositiveInt(req.query.limit, 'limit', DEFAULT_LIMIT));
+  const { page, limit } = readPagination(req.query);
 
   const { books, pagination } = searchBooks({ filters, page, limit });
   res.json({

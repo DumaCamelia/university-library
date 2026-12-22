@@ -96,3 +96,36 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "title": "Test", "authors": ["Someone"], "isbn": "978-0-596-51774-9", "domains": ["Test"] }
+
+### Add a copy of book 1 (the code is generated) - 201
+POST {{baseUrl}}/api/librarian/books/1/copies
+Authorization: Bearer {{token}}
+
+### Add a copy with a custom code - 201, or 409 if it exists
+POST {{baseUrl}}/api/librarian/books/1/copies
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "code": "LIB-0001-DONATED" }
+
+### Mark a copy as lost - 200 (409 if it is borrowed or reserved)
+PATCH {{baseUrl}}/api/librarian/copies/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "lost" }
+
+### Put it back on the shelf - 200
+PATCH {{baseUrl}}/api/librarian/copies/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "available" }
+
+### List the copies (filters: status, bookId, page, limit)
+GET {{baseUrl}}/api/librarian/copies?status=lost&page=1&limit=10
+Authorization: Bearer {{token}}
+
+### List the students
+GET {{baseUrl}}/api/librarian/students
+Authorization: Bearer {{token}}
