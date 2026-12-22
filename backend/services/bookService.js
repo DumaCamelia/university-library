@@ -2,7 +2,9 @@
  * Business logic for books (no req / res, no direct file access).
  * This is the "service" layer.
  */
-const { readData } = require('../data/store');
+const { readData, writeData } = require('../data/store');
+const { HttpError } = require('../middleware/errors');
+const { cleanIsbn } = require('./isbn');
 
 /** Status of a copy that can be borrowed. */
 const AVAILABLE = 'available';
@@ -33,6 +35,44 @@ const listBooks = () => withAvailability(readData('books'), readData('copies'));
  * @returns {object|undefined} undefined when the book does not exist
  */
 const getBook = (id) => listBooks().find((book) => book.id === id);
+
+/**
+ * Adds a book to the catalog.
+ * @param {{title: string, authors: string[], isbn: string, domains: string[]}} data already validated
+ * @returns {object} the new book, with 0 copies
+ * @throws {HttpError} 409 when the ISBN is already in the catalog
+ */
+const createBook = (data) => {
+  const books = readData('books');
+  assertIsbnFree(books, data.isbn);
+  const id = books.reduce((max, book) => Math.max(max, book.id), 0) + 1;
+  const book = { id, title: data.title, authors: data.authors, isbn: data.isbn, domains: data.domains };
+  writeData('books', [...books, book]);
+  return getBook(id);
+};
+
+/**
+ * Updates the given fields of a book; the others stay as they are.
+ * @param {number} id
+ * @param {object} changes already validated, only the fields to change
+ * @returns {object} the updated book, with its availability
+ * @throws {HttpError} 404 when the book does not exist, 409 when the ISBN belongs to another book
+ */
+const updateBook = (id, changes) => {
+  const books = readData('books');
+  const index = books.findIndex((book) => book.id === id);
+  if (index === -1) throw new HttpError(404, `Book ${id} does not exist`);
+  if (changes.isbn) assertIsbnFree(books, changes.isbn, id);
+  books[index] = { ...books[index], ...changes };
+  writeData('books', books);
+  return getBook(id);
+};
+
+/** The ISBN must not belong to another book (the book with id `exceptId` may keep its own). */
+const assertIsbnFree = (books, isbn, exceptId) => {
+  const taken = books.some((book) => book.id !== exceptId && cleanIsbn(book.isbn) === isbn);
+  if (taken) throw new HttpError(409, `A book with ISBN ${isbn} already exists`);
+};
 
 /** Lower-cases a text so that searches ignore letter case. */
 const normalize = (text) => String(text).toLowerCase();
@@ -85,4 +125,4 @@ const searchBooks = ({ filters, page, limit }) => {
   return { books: items, pagination };
 };
 
-module.exports = { withAvailability, listBooks, getBook, filterBooks, paginate, searchBooks };
+module.exports = { withAvailability, listBooks, getBook, createBook, updateBook, filterBooks, paginate, searchBooks };

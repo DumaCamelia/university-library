@@ -11,6 +11,7 @@ const { notFound, errorHandler } = require('./middleware/errors');
 require('./data/store'); // prepares DATA_DIR at startup
 const booksRouter = require('./routes/books');
 const authRouter = require('./routes/auth');
+const librarianRouter = require('./routes/librarian');
 
 const app = express();
 
@@ -36,6 +37,7 @@ app.get('/api/health', (req, res) => {
 // Routes
 app.use('/api/books', booksRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/librarian', librarianRouter);
 
 // 404 and errors - always last
 app.use(notFound);

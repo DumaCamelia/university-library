@@ -3,6 +3,7 @@
  */
 const express = require('express');
 const { HttpError } = require('../middleware/errors');
+const { parseId } = require('../middleware/params');
 const { getBook, searchBooks } = require('../services/bookService');
 
 const router = express.Router();
@@ -68,10 +69,7 @@ router.get('/', (req, res) => {
  * 400 when the id is not a positive integer, 404 when the book does not exist.
  */
 router.get('/:id', (req, res) => {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id < 1) {
-    throw new HttpError(400, `Invalid book id: "${req.params.id}" must be a positive integer`);
-  }
+  const id = parseId(req.params.id, 'book id');
   const book = getBook(id);
   if (!book) {
     throw new HttpError(404, `Book ${id} does not exist`);

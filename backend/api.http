@@ -70,3 +70,29 @@ Authorization: Bearer {{token}}
 
 ### No token - 401
 GET {{baseUrl}}/api/auth/me
+
+### Add a book (librarian only) - 201
+POST {{baseUrl}}/api/librarian/books
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "JavaScript: The Good Parts",
+  "authors": ["Douglas Crockford"],
+  "isbn": "978-0-596-51774-8",
+  "domains": ["JavaScript"]
+}
+
+### Update a book (any of the fields) - 200
+PATCH {{baseUrl}}/api/librarian/books/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "MongoDB: The Definitive Guide, 3rd Edition" }
+
+### Invalid ISBN - 400
+POST {{baseUrl}}/api/librarian/books
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "Test", "authors": ["Someone"], "isbn": "978-0-596-51774-9", "domains": ["Test"] }
