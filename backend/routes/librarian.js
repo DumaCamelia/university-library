@@ -10,7 +10,7 @@ const { validateBookInput } = require('../services/bookValidation');
 const { createBook, updateBook } = require('../services/bookService');
 const { STATUSES, parseCode, createCopy, setCopyStatus, listCopies } = require('../services/copyService');
 const { listStudents } = require('../services/userService');
-const { registerLoan, returnLoan, extendLoan } = require('../services/loanService');
+const { LOAN_STATUSES, registerLoan, returnLoan, extendLoan, listLoans, listOverdueLoans } = require('../services/loanService');
 
 const router = express.Router();
 
@@ -118,6 +118,33 @@ router.patch('/loans/:id/return', (req, res) => {
 router.patch('/loans/:id/extend', (req, res) => {
   const id = parseId(req.params.id, 'loan id');
   res.json({ success: true, loan: extendLoan(id) });
+});
+
+/**
+ * GET /api/librarian/loans - all the loans, newest first.
+ * Query parameters (optional): status (active | returned), userId, page (default 1), limit (default 10, at most 50)
+ * For a book that is still out, each loan shows daysOverdue and accruedPenalty.
+ */
+router.get('/loans', (req, res) => {
+  const status = queryText(req.query.status);
+  if (status && !LOAN_STATUSES.includes(status)) {
+    throw new HttpError(400, `Invalid status: "${status}" must be one of: ${LOAN_STATUSES.join(', ')}`);
+  }
+  const userId = queryPositiveInt(req.query.userId, 'userId', null);
+  const { page, limit } = readPagination(req.query);
+
+  const { loans, pagination } = listLoans({ status, userId, page, limit });
+  res.json({ success: true, loans, pagination, filters: { status: status || null, userId } });
+});
+
+/**
+ * GET /api/librarian/loans/overdue - the loans past their due date and not returned,
+ * with the penalty accumulated so far and the total for all of them.
+ * Query parameters (optional): page (default 1), limit (default 10, at most 50)
+ */
+router.get('/loans/overdue', (req, res) => {
+  const { loans, pagination, totalAccruedPenalty } = listOverdueLoans(readPagination(req.query));
+  res.json({ success: true, loans, pagination, totalAccruedPenalty });
 });
 
 module.exports = router;

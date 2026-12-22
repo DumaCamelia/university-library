@@ -151,3 +151,11 @@ Authorization: Bearer {{token}}
 ### Extend a loan by 7 days (only once) - 200, then 409
 PATCH {{baseUrl}}/api/librarian/loans/1/extend
 Authorization: Bearer {{token}}
+
+### All the loans (filters: status=active|returned, userId, page, limit)
+GET {{baseUrl}}/api/librarian/loans?status=active
+Authorization: Bearer {{token}}
+
+### The overdue loans, with the penalty accumulated so far
+GET {{baseUrl}}/api/librarian/loans/overdue
+Authorization: Bearer {{token}}

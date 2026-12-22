@@ -4,7 +4,8 @@
  */
 const { readData, writeData } = require('../data/store');
 const { HttpError } = require('../middleware/errors');
-const { MAX_ACTIVE_LOANS, computeDueDate, extendDueDate, computePenalty } = require('./loanRules');
+const { paginate } = require('./pagination');
+const { MAX_ACTIVE_LOANS, computeDueDate, extendDueDate, daysOverdue, computePenalty } = require('./loanRules');
 
 /** A loan is active until the book is returned: late and not returned still counts as active. */
 const isActive = (loan) => loan.returnedAt === null;
@@ -104,4 +105,78 @@ const extendLoan = (id) => {
   return toLoanView(loan);
 };
 
-module.exports = { isActive, toLoanView, registerLoan, returnLoan, extendLoan };
+const LOAN_STATUSES = ['active', 'returned'];
+
+/**
+ * The loan for the lists: student, book and copy details, plus - for a book that is still out -
+ * how late it is and the penalty accumulated so far (0.50 RON for each day of delay).
+ * A returned loan keeps the penalty that was saved when it was returned.
+ * @param {object} loan
+ * @param {{users: Array, copies: Array, books: Array}} data the files, read once for the whole list
+ * @param {Date} now
+ */
+const toListedLoan = (loan, { users, copies, books }, now) => {
+  const copy = copies.find((candidate) => candidate.id === loan.copyId);
+  const book = books.find((candidate) => candidate.id === copy?.bookId);
+  const student = users.find((candidate) => candidate.id === loan.userId);
+  const view = {
+    ...loan,
+    studentName: student?.name ?? null,
+    studentEmail: student?.email ?? null,
+    bookId: book?.id ?? null,
+    bookTitle: book?.title ?? null,
+    copyCode: copy?.code ?? null,
+  };
+  if (isActive(loan)) {
+    view.daysOverdue = daysOverdue(loan.dueDate, now);
+    view.accruedPenalty = computePenalty(loan.dueDate, now);
+  }
+  return view;
+};
+
+const readLoanData = () => ({ users: readData('users'), copies: readData('copies'), books: readData('books') });
+
+/**
+ * All the loans, newest first, optionally filtered, one page at a time.
+ * @param {{status?: string, userId?: number|null, page: number, limit: number}} options
+ *   status: "active" (not returned yet) or "returned"
+ * @param {Date} [now]
+ */
+const listLoans = ({ status, userId, page, limit }, now = new Date()) => {
+  const loans = readData('loans')
+    .filter((loan) => !status || (status === 'active') === isActive(loan))
+    .filter((loan) => !userId || loan.userId === userId)
+    .toSorted((a, b) => b.loanedAt.localeCompare(a.loanedAt) || b.id - a.id);
+  const { items, pagination } = paginate(loans, page, limit);
+  const data = readLoanData();
+  return { loans: items.map((loan) => toListedLoan(loan, data, now)), pagination };
+};
+
+/**
+ * The overdue loans: not returned and past the due date, the oldest due date first.
+ * @param {{page: number, limit: number}} options
+ * @param {Date} [now]
+ * @returns {{loans: Array, pagination: object, totalAccruedPenalty: number}}
+ *   totalAccruedPenalty adds up ALL the overdue loans, not only the ones on this page
+ */
+const listOverdueLoans = ({ page, limit }, now = new Date()) => {
+  const overdue = readData('loans')
+    .filter((loan) => isActive(loan) && daysOverdue(loan.dueDate, now) > 0)
+    .toSorted((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id - b.id);
+  const totalAccruedPenalty =
+    Math.round(overdue.reduce((sum, loan) => sum + computePenalty(loan.dueDate, now), 0) * 100) / 100;
+  const { items, pagination } = paginate(overdue, page, limit);
+  const data = readLoanData();
+  return { loans: items.map((loan) => toListedLoan(loan, data, now)), pagination, totalAccruedPenalty };
+};
+
+module.exports = {
+  LOAN_STATUSES,
+  isActive,
+  toLoanView,
+  registerLoan,
+  returnLoan,
+  extendLoan,
+  listLoans,
+  listOverdueLoans,
+};
