@@ -174,3 +174,10 @@ Authorization: Bearer {{token}}
 ### Librarian: all the reservations (filters: status, bookId, page, limit)
 GET {{baseUrl}}/api/librarian/reservations?status=pending
 Authorization: Bearer {{token}}
+
+### Librarian: a student picks up the copy held for their reservation - 201
+POST {{baseUrl}}/api/librarian/loans
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "reservationId": 1 }

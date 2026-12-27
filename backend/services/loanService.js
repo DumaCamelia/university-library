@@ -17,6 +17,26 @@ const toLoanView = (loan) => {
   return { ...loan, bookId: book?.id ?? null, bookTitle: book?.title ?? null, copyCode: copy?.code ?? null };
 };
 
+/** @throws {HttpError} 409 when the student already has the maximum number of active loans */
+const assertUnderLoanLimit = (loans, userId) => {
+  const activeLoans = loans.filter((loan) => loan.userId === userId && isActive(loan)).length;
+  if (activeLoans >= MAX_ACTIVE_LOANS) {
+    throw new HttpError(409, `Student ${userId} already has ${activeLoans} active loans (maximum ${MAX_ACTIVE_LOANS})`);
+  }
+};
+
+/** A new loan record starting at `now`, due in 14 days. */
+const buildLoan = (loans, userId, copyId, now) => ({
+  id: loans.reduce((max, candidate) => Math.max(max, candidate.id), 0) + 1,
+  userId,
+  copyId,
+  loanedAt: now.toISOString(),
+  dueDate: computeDueDate(now),
+  returnedAt: null,
+  extended: false,
+  penalty: 0,
+});
+
 /**
  * Registers a loan: a student takes a copy for 14 days.
  * @param {{userId: number, copyId: number}} data ids already checked to be positive integers
@@ -37,24 +57,47 @@ const registerLoan = ({ userId, copyId }, now = new Date()) => {
   }
 
   const loans = readData('loans');
-  const activeLoans = loans.filter((loan) => loan.userId === userId && isActive(loan)).length;
-  if (activeLoans >= MAX_ACTIVE_LOANS) {
-    throw new HttpError(409, `Student ${userId} already has ${activeLoans} active loans (maximum ${MAX_ACTIVE_LOANS})`);
-  }
+  assertUnderLoanLimit(loans, userId);
 
-  const loan = {
-    id: loans.reduce((max, candidate) => Math.max(max, candidate.id), 0) + 1,
-    userId,
-    copyId,
-    loanedAt: now.toISOString(),
-    dueDate: computeDueDate(now),
-    returnedAt: null,
-    extended: false,
-    penalty: 0,
-  };
+  const loan = buildLoan(loans, userId, copyId, now);
   copy.status = 'borrowed';
   writeData('loans', [...loans, loan]);
   writeData('copies', copies);
+  return toLoanView(loan);
+};
+
+/**
+ * Turns a reservation into a loan: the student comes to pick up the copy held for them.
+ * @param {number} reservationId
+ * @param {Date} [now]
+ * @returns {object} the new loan
+ * @throws {HttpError} 404 when the reservation does not exist;
+ *   409 when it holds no copy (still pending, cancelled or already fulfilled)
+ *   or the student already has 5 active loans
+ */
+const registerLoanFromReservation = (reservationId, now = new Date()) => {
+  const reservations = readData('reservations');
+  const reservation = reservations.find((item) => item.id === reservationId);
+  if (!reservation) throw new HttpError(404, `Reservation ${reservationId} does not exist`);
+  if (reservation.status !== 'reserved') {
+    throw new HttpError(409, `Reservation ${reservationId} cannot become a loan (status: ${reservation.status})`);
+  }
+
+  const copies = readData('copies');
+  const copy = copies.find((candidate) => candidate.id === reservation.copyId);
+  if (!copy || copy.status !== 'reserved') {
+    throw new HttpError(409, `The copy held for reservation ${reservationId} is not reserved any more`);
+  }
+
+  const loans = readData('loans');
+  assertUnderLoanLimit(loans, reservation.userId);
+
+  const loan = buildLoan(loans, reservation.userId, copy.id, now);
+  copy.status = 'borrowed';
+  reservation.status = 'fulfilled';
+  writeData('loans', [...loans, loan]);
+  writeData('copies', copies);
+  writeData('reservations', reservations);
   return toLoanView(loan);
 };
 
@@ -85,12 +128,11 @@ const returnLoan = (id, now = new Date()) => {
 };
 
 /**
- * Extends a loan by 7 days. Only one extension per loan.
- * (A reservation by another student will block the extension in T5.3.)
+ * Extends a loan by 7 days. Only one extension per loan, and only if nobody else reserved the book.
  * @param {number} id the loan id
  * @returns {object} the loan, with the new due date
  * @throws {HttpError} 404 when the loan does not exist;
- *   409 when it was already returned or already extended once
+ *   409 when it was already returned, already extended once, or another student reserved the book
  */
 const extendLoan = (id) => {
   const loans = readData('loans');
@@ -98,6 +140,15 @@ const extendLoan = (id) => {
   if (!loan) throw new HttpError(404, `Loan ${id} does not exist`);
   if (!isActive(loan)) throw new HttpError(409, `Loan ${id} was already returned`);
   if (loan.extended) throw new HttpError(409, `Loan ${id} was already extended once`);
+
+  // Someone else is waiting for this book (or holds another copy of it): no extension
+  const bookId = readData('copies').find((copy) => copy.id === loan.copyId)?.bookId;
+  const reservedByOther = readData('reservations').some(
+    (item) => item.bookId === bookId && item.userId !== loan.userId && ['pending', 'reserved'].includes(item.status)
+  );
+  if (reservedByOther) {
+    throw new HttpError(409, `Loan ${id} cannot be extended: another student reserved this book`);
+  }
 
   loan.dueDate = extendDueDate(loan.dueDate);
   loan.extended = true;
@@ -175,6 +226,7 @@ module.exports = {
   isActive,
   toLoanView,
   registerLoan,
+  registerLoanFromReservation,
   returnLoan,
   extendLoan,
   listLoans,

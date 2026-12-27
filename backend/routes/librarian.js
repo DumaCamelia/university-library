@@ -11,7 +11,7 @@ const { createBook, updateBook } = require('../services/bookService');
 const { STATUSES, parseCode, createCopy, setCopyStatus, listCopies } = require('../services/copyService');
 const { listStudents } = require('../services/userService');
 const { STATUSES: RESERVATION_STATUSES, listReservations } = require('../services/reservationService');
-const { LOAN_STATUSES, registerLoan, returnLoan, extendLoan, listLoans, listOverdueLoans } = require('../services/loanService');
+const { LOAN_STATUSES, registerLoan, registerLoanFromReservation, returnLoan, extendLoan, listLoans, listOverdueLoans } = require('../services/loanService');
 
 const router = express.Router();
 
@@ -92,13 +92,23 @@ router.get('/students', (req, res) => {
 
 /**
  * POST /api/librarian/loans - registers a loan: a student takes a copy for 14 days.
- * Body: { userId, copyId } - both positive integers
- * 201 created, 400 invalid body, 404 no such student or copy,
- * 409 the copy is not available or the student already has 5 active loans.
+ * Body: { userId, copyId } for a copy taken from the shelf,
+ *    or { reservationId } when the student picks up a copy held for their reservation.
+ * 201 created, 400 invalid body, 404 no such student, copy or reservation,
+ * 409 the copy is not available, the reservation holds no copy, or the student already has 5 active loans.
  */
 router.post('/loans', (req, res) => {
-  const userId = parseBodyId(req.body?.userId, 'userId');
-  const copyId = parseBodyId(req.body?.copyId, 'copyId');
+  const body = req.body ?? {};
+  if (body.reservationId !== undefined) {
+    if (body.userId !== undefined || body.copyId !== undefined) {
+      throw new HttpError(400, 'Send either reservationId, or userId and copyId');
+    }
+    const reservationId = parseBodyId(body.reservationId, 'reservationId');
+    return res.status(201).json({ success: true, loan: registerLoanFromReservation(reservationId) });
+  }
+
+  const userId = parseBodyId(body.userId, 'userId');
+  const copyId = parseBodyId(body.copyId, 'copyId');
   res.status(201).json({ success: true, loan: registerLoan({ userId, copyId }) });
 });
 
