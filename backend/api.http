@@ -159,3 +159,10 @@ Authorization: Bearer {{token}}
 ### The overdue loans, with the penalty accumulated so far
 GET {{baseUrl}}/api/librarian/loans/overdue
 Authorization: Bearer {{token}}
+
+### Student: reserve a book (log in as a student first) - 201
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "bookId": 1 }
