@@ -10,6 +10,7 @@ const { validateBookInput } = require('../services/bookValidation');
 const { createBook, updateBook } = require('../services/bookService');
 const { STATUSES, parseCode, createCopy, setCopyStatus, listCopies } = require('../services/copyService');
 const { listStudents } = require('../services/userService');
+const { STATUSES: RESERVATION_STATUSES, listReservations } = require('../services/reservationService');
 const { LOAN_STATUSES, registerLoan, returnLoan, extendLoan, listLoans, listOverdueLoans } = require('../services/loanService');
 
 const router = express.Router();
@@ -145,6 +146,22 @@ router.get('/loans', (req, res) => {
 router.get('/loans/overdue', (req, res) => {
   const { loans, pagination, totalAccruedPenalty } = listOverdueLoans(readPagination(req.query));
   res.json({ success: true, loans, pagination, totalAccruedPenalty });
+});
+
+/**
+ * GET /api/librarian/reservations - all the reservations, newest first.
+ * Query parameters (optional): status (pending | reserved | cancelled | fulfilled), bookId, page, limit
+ */
+router.get('/reservations', (req, res) => {
+  const status = queryText(req.query.status);
+  if (status && !RESERVATION_STATUSES.includes(status)) {
+    throw new HttpError(400, `Invalid status: "${status}" must be one of: ${RESERVATION_STATUSES.join(', ')}`);
+  }
+  const bookId = queryPositiveInt(req.query.bookId, 'bookId', null);
+  const { page, limit } = readPagination(req.query);
+
+  const { reservations, pagination } = listReservations({ status, bookId, page, limit });
+  res.json({ success: true, reservations, pagination, filters: { status: status || null, bookId } });
 });
 
 module.exports = router;

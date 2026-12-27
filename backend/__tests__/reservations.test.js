@@ -94,3 +94,54 @@ describe('POST /api/reservations', () => {
     await request(app).post('/api/reservations').set(as(dan)).send(body).expect(400);
   });
 });
+
+describe('DELETE /api/reservations/:id', () => {
+  const cancel = (user, id) => request(app).delete(`/api/reservations/${id}`).set(as(user));
+
+  it('returns 401 without a token and 403 for a librarian', async () => {
+    await request(app).delete('/api/reservations/1').expect(401);
+    await cancel(librarian, 1).expect(403);
+  });
+
+  it('cancels a reservation and puts the held copy back on the shelf', async () => {
+    const created = (await reserve(ana, { bookId: 4 }).expect(201)).body.reservation;
+    expect(readData('copies').find((copy) => copy.id === created.copyId).status).toBe('reserved');
+
+    const res = await cancel(ana, created.id).expect(204);
+    expect(res.text).toBe('');
+    expect(readData('reservations').find((item) => item.id === created.id).status).toBe('cancelled');
+    expect(readData('copies').find((copy) => copy.id === created.copyId).status).toBe('available');
+  });
+
+  it('cancels a pending reservation (no copy to free)', async () => {
+    await cancel(ana, 3).expect(204); // reservation 3 = Ana, book 2, pending
+    expect(readData('reservations').find((item) => item.id === 3).status).toBe('cancelled');
+  });
+
+  it('returns 409 for a reservation that is already cancelled', async () => {
+    const res = await cancel(ana, 3).expect(409);
+    expect(res.body.message).toBe('Reservation 3 is already cancelled');
+  });
+
+  it('returns 409 for a reservation that became a loan', async () => {
+    const reservations = readData('reservations');
+    reservations.find((item) => item.id === 1).status = 'fulfilled';
+    writeData('reservations', reservations);
+    await cancel(ana, 1).expect(409);
+  });
+
+  it("returns 403 for another student's reservation and changes nothing", async () => {
+    const before = readData('reservations').find((item) => item.id === 2); // Dan's reservation
+    const res = await cancel(ana, 2).expect(403);
+    expect(res.body).toEqual({ success: false, message: 'You can only cancel your own reservations' });
+    expect(readData('reservations').find((item) => item.id === 2)).toEqual(before);
+  });
+
+  it('returns 404 when the reservation does not exist', async () => {
+    await cancel(ana, 9999).expect(404);
+  });
+
+  it.each(['abc', '0', '-1'])('returns 400 for the id "%s"', async (id) => {
+    await cancel(ana, id).expect(400);
+  });
+});

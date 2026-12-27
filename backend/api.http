@@ -166,3 +166,11 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "bookId": 1 }
+
+### Student: cancel a reservation - 204
+DELETE {{baseUrl}}/api/reservations/1
+Authorization: Bearer {{token}}
+
+### Librarian: all the reservations (filters: status, bookId, page, limit)
+GET {{baseUrl}}/api/librarian/reservations?status=pending
+Authorization: Bearer {{token}}

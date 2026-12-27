@@ -3,8 +3,8 @@
  */
 const express = require('express');
 const { authenticate, requireRole } = require('../middleware/auth');
-const { parseBodyId } = require('../middleware/params');
-const { createReservation } = require('../services/reservationService');
+const { parseBodyId, parseId } = require('../middleware/params');
+const { createReservation, cancelReservation } = require('../services/reservationService');
 
 const router = express.Router();
 
@@ -20,6 +20,15 @@ router.use(authenticate, requireRole('student'));
 router.post('/', (req, res) => {
   const bookId = parseBodyId(req.body?.bookId, 'bookId');
   res.status(201).json({ success: true, reservation: createReservation({ userId: req.user.id, bookId }) });
+});
+
+/**
+ * DELETE /api/reservations/:id - the student cancels THEIR reservation; a copy held for it is freed.
+ * 204 cancelled, 400 invalid id, 403 not the owner, 404 no such reservation, 409 no longer active.
+ */
+router.delete('/:id', (req, res) => {
+  cancelReservation({ id: parseId(req.params.id, 'reservation id'), userId: req.user.id });
+  res.status(204).end();
 });
 
 module.exports = router;
