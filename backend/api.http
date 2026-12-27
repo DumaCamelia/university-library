@@ -181,3 +181,15 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "reservationId": 1 }
+
+### Student: my loans (filter: status=active|returned) - active ones show daysOverdue and accruedPenalty
+GET {{baseUrl}}/api/me/loans
+Authorization: Bearer {{token}}
+
+### Student: my loan history
+GET {{baseUrl}}/api/me/loans?status=returned
+Authorization: Bearer {{token}}
+
+### Student: my reservations
+GET {{baseUrl}}/api/me/reservations
+Authorization: Bearer {{token}}

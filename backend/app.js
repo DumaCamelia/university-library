@@ -13,6 +13,7 @@ const booksRouter = require('./routes/books');
 const authRouter = require('./routes/auth');
 const librarianRouter = require('./routes/librarian');
 const reservationsRouter = require('./routes/reservations');
+const meRouter = require('./routes/me');
 
 const app = express();
 
@@ -40,6 +41,7 @@ app.use('/api/books', booksRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/librarian', librarianRouter);
 app.use('/api/reservations', reservationsRouter);
+app.use('/api/me', meRouter);
 
 // 404 and errors - always last
 app.use(notFound);
