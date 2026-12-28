@@ -1,0 +1,25 @@
+# Continuous integration (Lab 8): on every push and pull request on main,
+# GitHub runs the tests. A commit that breaks something is marked with a red cross.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci # installs the exact versions from package-lock.json
+      - run: npm run test:run # one single run; the variables come from vitest.config.mjs, not from .env

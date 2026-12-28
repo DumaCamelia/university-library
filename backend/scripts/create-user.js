@@ -6,9 +6,14 @@
  *
  * The password is typed twice and does NOT appear on screen, so it stays out of the
  * terminal history. Running it again for the same e-mail updates the account.
+ *
+ * npm run create-user -- --print-hash   prints only a bcrypt hash and saves nothing: it is what the
+ * production variable LIBRARIAN_PASSWORD_HASH needs (a clear password never goes in a settings page).
  */
 require('dotenv').config({ quiet: true }); // DATA_DIR from .env, read BEFORE the data layer loads
 
+const bcrypt = require('bcryptjs');
+const { BCRYPT_COST } = require('../services/authService');
 const { ROLES, isValidEmail, validatePassword, saveUser } = require('../services/userService');
 
 /**
@@ -77,7 +82,17 @@ const fail = (message) => {
   process.exit(1);
 };
 
+/** --print-hash: asks for the password and prints its bcrypt hash; nothing is saved. */
+const printHash = async () => {
+  const password = await ask('Password (at least 15 characters): ');
+  const problem = validatePassword(password);
+  if (problem) fail(problem);
+  if ((await ask('Confirm the password: ')) !== password) fail('The passwords do not match.');
+  console.log(await bcrypt.hash(password, BCRYPT_COST));
+};
+
 const main = async () => {
+  if (process.argv[2] === '--print-hash') return printHash();
   const [role, emailArg, nameArg] = process.argv.slice(2);
   const email = emailArg?.trim().toLowerCase();
 
