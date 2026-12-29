@@ -5,7 +5,7 @@ book loans of a university library. This repository holds the **backend**: a RES
 Express 5, with the data stored in JSON files.
 
 > **Public links** (fill in after publishing)
-> - API: `https://university-library-production.up.railway.app/` (health check: `/api/health`)
+> - API: `https://<backend>.up.railway.app` (health check: `/api/health`)
 > - Frontend: `https://<frontend>.vercel.app`
 > - Repository: `https://github.com/<account>/university-library`
 

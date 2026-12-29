@@ -2,17 +2,19 @@
  * Reservations (the "service" layer).
  *
  * A reservation has one of these statuses:
- * - reserved:  a copy is held for the student
- * - pending:   no copy was free, the reservation waits
+ * - reserved:  a copy is held for the student for 48 hours (see expiresAt)
+ * - pending:   no copy was free, the reservation waits in the queue (first created, first served)
  * - cancelled: the student cancelled it
  * - fulfilled: the student came and the reservation became a loan
+ * - expired:   the student did not come in 48 hours; the copy went to the next student
  */
 const { readData, writeData } = require('../data/store');
 const { HttpError } = require('../middleware/errors');
 const { isActive: isActiveLoan } = require('./loanService');
 const { paginate } = require('./pagination');
+const { holdUntil, expireReservations, offerCopyToQueue } = require('./reservationQueue');
 
-const STATUSES = ['pending', 'reserved', 'cancelled', 'fulfilled'];
+const STATUSES = ['pending', 'reserved', 'cancelled', 'fulfilled', 'expired'];
 
 /** A reservation is active while it waits or holds a copy. */
 const isActiveReservation = (reservation) => ['pending', 'reserved'].includes(reservation.status);
@@ -34,6 +36,7 @@ const toReservationView = (reservation, books = readData('books'), copies = read
  *   409 when the student already reserved this book or already has a copy of it on loan
  */
 const createReservation = ({ userId, bookId }, now = new Date()) => {
+  expireReservations(now);
   if (!readData('books').some((book) => book.id === bookId)) {
     throw new HttpError(404, `Book ${bookId} does not exist`);
   }
@@ -60,7 +63,7 @@ const createReservation = ({ userId, bookId }, now = new Date()) => {
     copyId: freeCopy ? freeCopy.id : null,
     status: freeCopy ? 'reserved' : 'pending',
     createdAt: now.toISOString(),
-    expiresAt: null,
+    expiresAt: freeCopy ? holdUntil(now) : null,
   };
   writeData('reservations', [...reservations, reservation]);
   if (freeCopy) writeData('copies', copies);
@@ -70,10 +73,12 @@ const createReservation = ({ userId, bookId }, now = new Date()) => {
 /**
  * A student cancels one of THEIR reservations. A copy held for it goes back on the shelf.
  * @param {{id: number, userId: number}} data
+ * @param {Date} [now]
  * @throws {HttpError} 404 when the reservation does not exist, 403 when it belongs to another student,
  *   409 when it is no longer active (already cancelled or already turned into a loan)
  */
-const cancelReservation = ({ id, userId }) => {
+const cancelReservation = ({ id, userId }, now = new Date()) => {
+  expireReservations(now);
   const reservations = readData('reservations');
   const reservation = reservations.find((item) => item.id === id);
   if (!reservation) throw new HttpError(404, `Reservation ${id} does not exist`);
@@ -92,13 +97,16 @@ const cancelReservation = ({ id, userId }) => {
   }
   reservation.status = 'cancelled';
   writeData('reservations', reservations);
+  // The copy that was held goes to the next student in line
+  if (reservation.copyId) offerCopyToQueue(reservation.copyId, now);
 };
 
 /**
  * The reservations, newest first, optionally filtered, one page at a time.
  * @param {{status?: string, bookId?: number|null, userId?: number|null, page: number, limit: number}} options
  */
-const listReservations = ({ status, bookId, userId, page, limit }) => {
+const listReservations = ({ status, bookId, userId, page, limit }, now = new Date()) => {
+  expireReservations(now);
   const reservations = readData('reservations')
     .filter((item) => (!status || item.status === status) && (!bookId || item.bookId === bookId) && (!userId || item.userId === userId))
     .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);

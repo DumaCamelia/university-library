@@ -32,7 +32,7 @@ describe('POST /api/reservations', () => {
       bookId: 1,
       copyId: 1,
       status: 'reserved',
-      expiresAt: null,
+      expiresAt: expect.any(String),
       bookTitle: 'MongoDB: The Definitive Guide',
       copyCode: 'LIB-0001-01',
     });

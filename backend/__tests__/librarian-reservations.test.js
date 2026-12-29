@@ -53,7 +53,7 @@ describe('GET /api/librarian/reservations', () => {
     expect(res.body.reservations.map((r) => r.id)).toEqual([1]);
   });
 
-  it.each(['status=expired', 'bookId=abc', 'page=0'])('returns 400 for ?%s', async (query) => {
+  it.each(['status=finished', 'bookId=abc', 'page=0'])('returns 400 for ?%s', async (query) => {
     await request(app).get(`/api/librarian/reservations?${query}`).set(asLibrarian).expect(400);
   });
 });

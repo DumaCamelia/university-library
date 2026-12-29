@@ -3,6 +3,7 @@
  * The rules that need no files (dates, penalty) are in loanRules.js.
  */
 const { readData, writeData } = require('../data/store');
+const { expireReservations, offerCopyToQueue } = require('./reservationQueue');
 const { HttpError } = require('../middleware/errors');
 const { paginate } = require('./pagination');
 const { MAX_ACTIVE_LOANS, computeDueDate, extendDueDate, daysOverdue, computePenalty } = require('./loanRules');
@@ -46,6 +47,7 @@ const buildLoan = (loans, userId, copyId, now) => ({
  *   409 when the copy is not available or the student already has 5 active loans
  */
 const registerLoan = ({ userId, copyId }, now = new Date()) => {
+  expireReservations(now);
   const student = readData('users').find((user) => user.id === userId && user.role === 'student');
   if (!student) throw new HttpError(404, `Student ${userId} does not exist`);
 
@@ -76,6 +78,7 @@ const registerLoan = ({ userId, copyId }, now = new Date()) => {
  *   or the student already has 5 active loans
  */
 const registerLoanFromReservation = (reservationId, now = new Date()) => {
+  expireReservations(now);
   const reservations = readData('reservations');
   const reservation = reservations.find((item) => item.id === reservationId);
   if (!reservation) throw new HttpError(404, `Reservation ${reservationId} does not exist`);
@@ -110,6 +113,7 @@ const registerLoanFromReservation = (reservationId, now = new Date()) => {
  * @throws {HttpError} 404 when the loan does not exist, 409 when it was already returned
  */
 const returnLoan = (id, now = new Date()) => {
+  expireReservations(now);
   const loans = readData('loans');
   const loan = loans.find((candidate) => candidate.id === id);
   if (!loan) throw new HttpError(404, `Loan ${id} does not exist`);
@@ -124,6 +128,8 @@ const returnLoan = (id, now = new Date()) => {
 
   writeData('loans', loans);
   writeData('copies', copies);
+  // The copy goes to the first student waiting for this book, if there is one
+  if (copy) offerCopyToQueue(copy.id, now);
   return toLoanView(loan);
 };
 
@@ -134,7 +140,8 @@ const returnLoan = (id, now = new Date()) => {
  * @throws {HttpError} 404 when the loan does not exist;
  *   409 when it was already returned, already extended once, or another student reserved the book
  */
-const extendLoan = (id) => {
+const extendLoan = (id, now = new Date()) => {
+  expireReservations(now);
   const loans = readData('loans');
   const loan = loans.find((candidate) => candidate.id === id);
   if (!loan) throw new HttpError(404, `Loan ${id} does not exist`);

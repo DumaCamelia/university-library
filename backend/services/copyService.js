@@ -9,6 +9,7 @@
 const { readData, writeData } = require('../data/store');
 const { HttpError } = require('../middleware/errors');
 const { paginate } = require('./pagination');
+const { offerCopyToQueue } = require('./reservationQueue');
 
 const STATUSES = ['available', 'borrowed', 'reserved', 'lost'];
 // The statuses a librarian may set by hand
@@ -73,7 +74,9 @@ const createCopy = (bookId, code) => {
   const id = copies.reduce((max, copy) => Math.max(max, copy.id), 0) + 1;
   const copy = { id, bookId, code: code ?? nextCode(copies, bookId), status: 'available' };
   writeData('copies', [...copies, copy]);
-  return toCopyView(copy);
+  // A new copy goes to the first student waiting for this book
+  offerCopyToQueue(copy.id);
+  return toCopyView(readData('copies').find((item) => item.id === id));
 };
 
 /**
@@ -97,7 +100,9 @@ const setCopyStatus = (id, status) => {
 
   copy.status = status;
   writeData('copies', copies);
-  return toCopyView(copy);
+  // A copy found again goes to the first student waiting for this book
+  if (status === 'available') offerCopyToQueue(copy.id);
+  return toCopyView(readData('copies').find((item) => item.id === id));
 };
 
 /**

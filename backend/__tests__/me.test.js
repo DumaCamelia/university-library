@@ -97,6 +97,6 @@ describe('GET /api/me/reservations', () => {
   it('shows Dan only his own reservation, and rejects an invalid status', async () => {
     const res = await request(app).get('/api/me/reservations').set(as(dan)).expect(200);
     expect(res.body.reservations.map((item) => item.id)).toEqual([3]);
-    await request(app).get('/api/me/reservations?status=expired').set(as(dan)).expect(400);
+    await request(app).get('/api/me/reservations?status=finished').set(as(dan)).expect(400);
   });
 });

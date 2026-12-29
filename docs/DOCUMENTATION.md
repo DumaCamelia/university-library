@@ -103,9 +103,9 @@ erDiagram
         int userId FK
         int bookId FK
         int copyId FK "null while pending"
-        string status "pending | reserved | cancelled | fulfilled"
+        string status "pending | reserved | cancelled | fulfilled | expired"
         string createdAt
-        string expiresAt "null"
+        string expiresAt "end of the 48 h hold, null while pending"
     }
 ```
 
@@ -123,8 +123,14 @@ the initial books and copies are copied there.
 - The penalty is **0.50 RON for each started day of delay**, calculated by the pure function
   `computePenalty` (`services/loanRules.js`) and saved when the book is returned.
 - A reservation takes a free copy if there is one (status `reserved`, the copy becomes `reserved`);
-  otherwise it waits (`pending`). A reserved copy is lent to that student by sending `reservationId`
-  to `POST /api/librarian/loans`.
+  otherwise it waits in the queue (`pending`). A reserved copy is lent to that student by sending
+  `reservationId` to `POST /api/librarian/loans`.
+- **Queue and 48 hours:** a copy is held for a student for 48 hours (`expiresAt`). When a copy becomes
+  free (a return, a cancelled or expired reservation, a new copy, a lost copy found again) it goes to the
+  first waiting student, by creation time, and that student is notified (a log line and the
+  `reservation-ready` event). After 48 hours without a loan the reservation becomes `expired` and the copy
+  goes to the next student. Expiry is checked at the start of every operation that touches loans or
+  reservations, so no timer is needed.
 - The ISBN check digit (ISBN-10 or ISBN-13) is validated when a book is added or changed; a duplicate
   ISBN is **409**. The ISBN is stored with digits only.
 - A librarian can set a copy only to `available` or `lost`; `borrowed` and `reserved` are set by loans
@@ -159,7 +165,7 @@ Lists accept `page` (default 1) and `limit` (default 10, at most 50) and answer 
 | GET | `/api/me/loans` | `status` (`active`, `returned`), `page`, `limit` | 200 (active loans show `daysOverdue` and `accruedPenalty`); 400; 401; 403 |
 | GET | `/api/me/reservations` | `status`, `page`, `limit` | 200; 400; 401; 403 |
 | POST | `/api/reservations` | `{ bookId }` | 201 `{ reservation }` (`reserved` or `pending`); 400; 404 no such book; 409 already reserved or already on loan |
-| DELETE | `/api/reservations/:id` | - | 204; 400; 403 not the owner; 404; 409 already cancelled or fulfilled |
+| DELETE | `/api/reservations/:id` | - | 204; 400; 403 not the owner; 404; 409 not active (cancelled, fulfilled or expired) |
 
 ### Librarian
 
@@ -270,6 +276,6 @@ same `DATA_DIR` (for example from a shell in the deployed service).
 - JSON files support only one server instance and have no transactions; the synchronous reads and writes
   make two simultaneous requests safe inside one process.
 - A change that touches several files (for example a loan changes `loans.json` and `copies.json`) is not atomic if the process dies between the writes.
-- Reservations that wait (`pending`) are not served automatically when a copy comes back; the librarian sees them in the list.
+- The notification of a student whose reservation is ready is a log line (and an in-process event); the student sees the change in `GET /api/me/reservations`.
 - There is no account creation, password change or account deletion through the API.
 - The token lives 15 minutes and there is no refresh token: the client logs in again.
