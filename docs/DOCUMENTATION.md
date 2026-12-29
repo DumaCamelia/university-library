@@ -81,6 +81,7 @@ erDiagram
         string[] authors
         string isbn UK "digits only"
         string[] domains
+        string coverUrl "only for imported books"
     }
     COPY {
         int id PK
@@ -173,6 +174,8 @@ Lists accept `page` (default 1) and `limit` (default 10, at most 50) and answer 
 |---|---|---|---|
 | POST | `/api/librarian/books` | `{ title, authors[], isbn, domains[] }` | 201; 400 (invalid ISBN check digit included); 409 duplicate ISBN |
 | PATCH | `/api/librarian/books/:id` | any of the book fields | 200; 400; 404; 409 |
+| GET | `/api/librarian/books/lookup` | `isbn` | 200 `{ book: { title, authors, isbn, domains, coverUrl } }` from Open Library, nothing is saved; 400 invalid ISBN; 404 unknown to Open Library; 502 Open Library not available |
+| POST | `/api/librarian/books/import` | `{ isbn, domains? }` | 201 (book with `coverUrl`); 400 invalid ISBN or incomplete book (no author, or no domain: send `domains`); 404; 409 duplicate ISBN; 502 |
 | POST | `/api/librarian/books/:id/copies` | optional `{ code }` | 201 (code generated if missing); 400; 404; 409 duplicate code |
 | PATCH | `/api/librarian/copies/:id` | `{ status: "available" \| "lost" }` | 200; 400; 404; 409 borrowed or reserved |
 | GET | `/api/librarian/copies` | `status`, `bookId`, `page`, `limit` | 200; 400 |

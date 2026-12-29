@@ -48,6 +48,7 @@ const createBook = (data) => {
   assertIsbnFree(books, data.isbn);
   const id = books.reduce((max, book) => Math.max(max, book.id), 0) + 1;
   const book = { id, title: data.title, authors: data.authors, isbn: data.isbn, domains: data.domains };
+  if (data.coverUrl) book.coverUrl = data.coverUrl; // only books imported from Open Library have a cover
   writeData('books', [...books, book]);
   return getBook(id);
 };

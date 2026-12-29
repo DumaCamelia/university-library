@@ -7,6 +7,7 @@ const { HttpError } = require('../middleware/errors');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { parseId, parseBodyId, queryText, queryPositiveInt, readPagination } = require('../middleware/params');
 const { validateBookInput } = require('../services/bookValidation');
+const { lookupIsbn, prepareImport } = require('../services/openLibraryService');
 const { createBook, updateBook } = require('../services/bookService');
 const { STATUSES, parseCode, createCopy, setCopyStatus, listCopies } = require('../services/copyService');
 const { listStudents } = require('../services/userService');
@@ -29,6 +30,26 @@ router.post('/books', (req, res) => {
   if (errors.length > 0) throw new HttpError(400, errors.join('; '));
 
   res.status(201).json({ success: true, book: createBook(value) });
+});
+
+/**
+ * GET /api/librarian/books/lookup?isbn=... - what Open Library knows about an ISBN (nothing is saved).
+ * 200 { book: { title, authors, isbn, domains, coverUrl } }, 400 invalid ISBN,
+ * 404 unknown to Open Library, 502 Open Library not available.
+ */
+router.get('/books/lookup', async (req, res) => {
+  res.json({ success: true, book: await lookupIsbn(queryText(req.query.isbn)) });
+});
+
+/**
+ * POST /api/librarian/books/import - adds a book to the catalog using Open Library data.
+ * Body: { isbn, domains? } - domains are used when Open Library has no subjects (or to replace them).
+ * 201 created (with coverUrl), 400 invalid ISBN or incomplete book, 404, 409 ISBN already in the catalog,
+ * 502 Open Library not available.
+ */
+router.post('/books/import', async (req, res) => {
+  const fields = await prepareImport(req.body?.isbn, req.body?.domains);
+  res.status(201).json({ success: true, book: createBook(fields) });
 });
 
 /**

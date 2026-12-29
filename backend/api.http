@@ -197,3 +197,14 @@ Authorization: Bearer {{token}}
 ### Librarian: statistics (most borrowed books, loans per month, delay rate)
 GET {{baseUrl}}/api/librarian/stats?top=5&months=12
 Authorization: Bearer {{token}}
+
+### Librarian: look up a book in Open Library (nothing is saved)
+GET {{baseUrl}}/api/librarian/books/lookup?isbn=9780596517748
+Authorization: Bearer {{token}}
+
+### Librarian: add a book from Open Library (domains only needed when Open Library has no subjects)
+POST {{baseUrl}}/api/librarian/books/import
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "isbn": "9780596517748" }
