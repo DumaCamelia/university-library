@@ -165,6 +165,7 @@ Lists accept `page` (default 1) and `limit` (default 10, at most 50) and answer 
 |---|---|---|---|
 | GET | `/api/me/loans` | `status` (`active`, `returned`), `page`, `limit` | 200 (active loans show `daysOverdue` and `accruedPenalty`); 400; 401; 403 |
 | GET | `/api/me/reservations` | `status`, `page`, `limit` | 200; 400; 401; 403 |
+| GET | `/api/me/recommendations` | `limit` (default 5, at most 20) | 200 `{ basedOn, recommendations }` (books of the same domains as the ones borrowed, with `score` and `matchedDomains`; empty for a student without loans); 400; 401; 403 |
 | POST | `/api/reservations` | `{ bookId }` | 201 `{ reservation }` (`reserved` or `pending`); 400; 404 no such book; 409 already reserved or already on loan |
 | DELETE | `/api/reservations/:id` | - | 204; 400; 403 not the owner; 404; 409 not active (cancelled, fulfilled or expired) |
 

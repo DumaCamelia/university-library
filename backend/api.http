@@ -208,3 +208,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "isbn": "9780596517748" }
+
+### Student: recommendations based on the domains of my past loans
+GET {{baseUrl}}/api/me/recommendations?limit=5
+Authorization: Bearer {{token}}
