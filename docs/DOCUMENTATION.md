@@ -182,6 +182,7 @@ Lists accept `page` (default 1) and `limit` (default 10, at most 50) and answer 
 | PATCH | `/api/librarian/loans/:id/return` | - | 200 (penalty saved, copy `available`); 400; 404; 409 already returned |
 | PATCH | `/api/librarian/loans/:id/extend` | - | 200 (due date + 7 days); 400; 404; 409 already returned, already extended, or reserved by another student |
 | GET | `/api/librarian/loans` | `status`, `userId`, `page`, `limit` | 200; 400 |
+| GET | `/api/librarian/stats` | `top` (default 5, at most 20), `months` (default 12, at most 36) | 200 `{ mostBorrowedBooks, loansPerMonth, delay: { totalLoans, lateLoans, rate } }`; 400 |
 | GET | `/api/librarian/loans/overdue` | `page`, `limit` | 200 `{ loans, pagination, totalAccruedPenalty }`; 400 |
 
 ### Common errors

@@ -193,3 +193,7 @@ Authorization: Bearer {{token}}
 ### Student: my reservations
 GET {{baseUrl}}/api/me/reservations
 Authorization: Bearer {{token}}
+
+### Librarian: statistics (most borrowed books, loans per month, delay rate)
+GET {{baseUrl}}/api/librarian/stats?top=5&months=12
+Authorization: Bearer {{token}}

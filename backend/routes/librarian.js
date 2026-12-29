@@ -11,6 +11,7 @@ const { createBook, updateBook } = require('../services/bookService');
 const { STATUSES, parseCode, createCopy, setCopyStatus, listCopies } = require('../services/copyService');
 const { listStudents } = require('../services/userService');
 const { STATUSES: RESERVATION_STATUSES, listReservations } = require('../services/reservationService');
+const { getStatistics, DEFAULT_TOP, DEFAULT_MONTHS } = require('../services/statsService');
 const { LOAN_STATUSES, registerLoan, registerLoanFromReservation, returnLoan, extendLoan, listLoans, listOverdueLoans } = require('../services/loanService');
 
 const router = express.Router();
@@ -160,7 +161,7 @@ router.get('/loans/overdue', (req, res) => {
 
 /**
  * GET /api/librarian/reservations - all the reservations, newest first.
- * Query parameters (optional): status (pending | reserved | cancelled | fulfilled), bookId, page, limit
+ * Query parameters (optional): status (pending | reserved | cancelled | fulfilled | expired), bookId, page, limit
  */
 router.get('/reservations', (req, res) => {
   const status = queryText(req.query.status);
@@ -172,6 +173,18 @@ router.get('/reservations', (req, res) => {
 
   const { reservations, pagination } = listReservations({ status, bookId, page, limit });
   res.json({ success: true, reservations, pagination, filters: { status: status || null, bookId } });
+});
+
+/**
+ * GET /api/librarian/stats - most borrowed books, loans per month and the delay rate.
+ * Query parameters (optional): top (how many books, default 5, at most 20),
+ * months (default 12, at most 36)
+ * 200 { mostBorrowedBooks, loansPerMonth, delay: { totalLoans, lateLoans, rate } }, 400 invalid parameter
+ */
+router.get('/stats', (req, res) => {
+  const top = queryPositiveInt(req.query.top, 'top', DEFAULT_TOP);
+  const months = queryPositiveInt(req.query.months, 'months', DEFAULT_MONTHS);
+  res.json({ success: true, ...getStatistics({ top, months }) });
 });
 
 module.exports = router;
