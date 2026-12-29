@@ -14,6 +14,7 @@ require('dotenv').config({ quiet: true }); // DATA_DIR from .env, read BEFORE th
 
 const bcrypt = require('bcryptjs');
 const { BCRYPT_COST } = require('../services/authService');
+const { connectStorage } = require('../data/connect');
 const { ROLES, isValidEmail, validatePassword, saveUser } = require('../services/userService');
 
 /**
@@ -106,7 +107,9 @@ const main = async () => {
   if (problem) fail(problem);
   if ((await ask('Confirm the password: ')) !== password) fail('The passwords do not match.');
 
+  const storage = await connectStorage(); // MongoDB when MONGODB_URI is set
   const { user, created } = await saveUser({ email, name, role, password });
+  await storage.close();
   console.log(`${created ? 'Account created' : 'Account updated'}: ${email} (${role}, id ${user.id}).`);
 };
 

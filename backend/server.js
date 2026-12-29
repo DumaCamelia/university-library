@@ -1,12 +1,12 @@
 /**
- * Entry point: loads environment variables, starts the server
- * and shuts it down gracefully.
+ * Entry point: loads environment variables, chooses the storage (JSON files or MongoDB),
+ * starts the server and shuts it down gracefully.
  */
 // .env is loaded BEFORE app.js, which reads process.env
 require('dotenv').config({ quiet: true });
 
-const app = require('./app');
 const { getJwtSecret } = require('./services/authService');
+const { connectStorage } = require('./data/connect');
 const { startReminderJob } = require('./services/scheduler');
 
 // Fail fast: without a valid JWT_SECRET the server refuses to start
@@ -22,18 +22,31 @@ try {
 
 const PORT = process.env.PORT || 3000;
 
-const server = app.listen(PORT, (err) => {
-  if (err) throw err; // for example EADDRINUSE: port already in use
-  console.log(`Library API running on http://localhost:${PORT}`);
-});
+const start = async () => {
+  // The storage must be ready BEFORE app.js is loaded: app.js already reads the data at startup
+  const storage = await connectStorage();
+  console.log(`Storage: ${storage.mode === 'mongodb' ? 'MongoDB' : 'JSON files'}`);
+  const app = require('./app');
 
-const reminderJob = startReminderJob();
+  const server = app.listen(PORT, (err) => {
+    if (err) throw err; // for example EADDRINUSE: port already in use
+    console.log(`Library API running on http://localhost:${PORT}`);
+  });
 
-// Graceful shutdown: stop accepting connections, let in-flight requests finish
-const shutdown = () => {
-  console.log('Shutting down...');
-  if (reminderJob) reminderJob.stop();
-  server.close(() => process.exit(0));
+  const reminderJob = startReminderJob();
+
+  // Graceful shutdown: stop accepting connections, let in-flight requests finish,
+  // save the last writes to the database
+  const shutdown = () => {
+    console.log('Shutting down...');
+    if (reminderJob) reminderJob.stop();
+    server.close(() => storage.close().finally(() => process.exit(0)));
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 };
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+
+start().catch((error) => {
+  console.error('Startup failed:', error.message);
+  process.exit(1);
+});

@@ -14,7 +14,7 @@ overdue loans and their penalties. It is a course project for "Web Systems Devel
 | student | log in; reserve and cancel a reservation; see own active loans, due dates, penalties, reservations and loan history |
 | librarian | add and edit books; add copies and change their status; register loans, returns and extensions; see overdue loans, all loans, reservations and students |
 
-Accounts are not created through the API: they are created with a script (see section 6).
+Data is kept in JSON files or, optionally, in MongoDB. Accounts are not created through the API: they are created with a script (see section 6).
 
 ## 2. Architecture
 
@@ -24,7 +24,7 @@ flowchart LR
     R --> M["middleware<br/>authenticate, requireRole,<br/>errors"]
     M --> RT["routes/<br/>books, auth, me,<br/>reservations, librarian"]
     RT --> S["services/<br/>business rules"]
-    S --> D[("data/store.js<br/>JSON files in DATA_DIR")]
+    S --> D[("data/store.js<br/>JSON files in DATA_DIR<br/>or MongoDB")]
 ```
 
 | Layer | Folder | Responsibility |
@@ -33,7 +33,7 @@ flowchart LR
 | Middleware | `middleware/` | token check (`authenticate`), role check (`requireRole`), id parsing, central error handling |
 | Routes | `routes/` | read the request, validate the types, call a service, build the response |
 | Services | `services/` | the rules: loans, penalties, reservations, ISBN, passwords. No Express inside, so they are tested alone |
-| Data | `data/store.js` | the only code that reads and writes the JSON files (atomic writes) |
+| Data | `data/store.js` | the only code that reads and writes the data: JSON files (atomic writes), or MongoDB when `MONGODB_URI` is set (`data/mongoAdapter.js`) |
 
 **Security:** helmet, CORS limited to the frontend origins, JSON body limited to 100 kB, passwords with
 bcrypt (cost 12), JWT (HS256, 15 minutes, issuer and audience checked), login attempts limited to
@@ -248,6 +248,7 @@ Start: `npm run dev` (reloads on changes) or `npm start`. Check `http://localhos
 | `JWT_EXPIRES_IN` | no | token lifetime, default `15m` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | no | SMTP server for the reminder e-mails; without `SMTP_HOST` no e-mail is sent |
 | `REMINDER_CRON` | no | when the daily reminder job runs (cron expression, server time); default `0 8 * * *` |
+| `MONGODB_URI` | no | when set, the data lives in MongoDB instead of the JSON files (see [0004](decisions/0004-optional-mongodb.md)); `npm run migrate-to-mongo` copies the JSON data once |
 | `TRUST_PROXY` | production | number of proxies in front of the server (1 on Railway or Render) |
 | `LIBRARIAN_EMAIL`, `LIBRARIAN_PASSWORD_HASH`, `LIBRARIAN_NAME` | production, first start | the first librarian, created only when there are no accounts; the hash comes from `npm run create-user -- --print-hash` |
 
@@ -282,9 +283,11 @@ same `DATA_DIR` (for example from a shell in the deployed service).
 - [0001 - Data in JSON files](decisions/0001-json-files.md)
 - [0002 - JWT in the Authorization header](decisions/0002-jwt-in-header.md)
 - [0003 - Business rules as pure functions](decisions/0003-pure-functions-for-rules.md)
+- [0004 - MongoDB as an optional storage](decisions/0004-optional-mongodb.md)
 
 ## 11. Known limits
 
+- The JSON mode and the MongoDB mode (which keeps the data in memory and writes changes in the background) both support only one server instance.
 - JSON files support only one server instance and have no transactions; the synchronous reads and writes
   make two simultaneous requests safe inside one process.
 - A change that touches several files (for example a loan changes `loans.json` and `copies.json`) is not atomic if the process dies between the writes.

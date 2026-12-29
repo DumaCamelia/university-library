@@ -8,6 +8,7 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "create-user": "node scripts/create-user.js",
+    "migrate-to-mongo": "node scripts/migrate-to-mongo.js",
     "test": "vitest",
     "test:run": "vitest run"
   },
@@ -24,6 +25,7 @@
     "express-rate-limit": "^8.7.6",
     "helmet": "^8.3.1",
     "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.6",
     "morgan": "^1.12.1",
     "node-cron": "^4.6.2",
     "nodemailer": "^11.4.1"
