@@ -7,6 +7,7 @@ require('dotenv').config({ quiet: true });
 
 const app = require('./app');
 const { getJwtSecret } = require('./services/authService');
+const { startReminderJob } = require('./services/scheduler');
 
 // Fail fast: without a valid JWT_SECRET the server refuses to start
 try {
@@ -26,9 +27,12 @@ const server = app.listen(PORT, (err) => {
   console.log(`Library API running on http://localhost:${PORT}`);
 });
 
+const reminderJob = startReminderJob();
+
 // Graceful shutdown: stop accepting connections, let in-flight requests finish
 const shutdown = () => {
   console.log('Shutting down...');
+  if (reminderJob) reminderJob.stop();
   server.close(() => process.exit(0));
 };
 process.on('SIGINT', shutdown);

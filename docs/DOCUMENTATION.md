@@ -97,6 +97,7 @@ erDiagram
         string dueDate "ISO date"
         string returnedAt "null while on loan"
         bool extended
+        string reminderSentAt "set when the reminder e-mail was sent"
         float penalty "RON, saved at return"
     }
     RESERVATION {
@@ -123,6 +124,9 @@ the initial books and copies are copied there.
   active reservation (pending or reserved) for the same book: otherwise **409**.
 - The penalty is **0.50 RON for each started day of delay**, calculated by the pure function
   `computePenalty` (`services/loanRules.js`) and saved when the book is returned.
+- **Reminders:** once a day (node-cron, started by `server.js`) every student with a loan due in 2 days or
+  less gets one e-mail (Nodemailer). The loan keeps `reminderSentAt`, so the same reminder is never sent
+  twice; an extension clears it. A failed e-mail is tried again on the next run.
 - A reservation takes a free copy if there is one (status `reserved`, the copy becomes `reserved`);
   otherwise it waits in the queue (`pending`). A reserved copy is lent to that student by sending
   `reservationId` to `POST /api/librarian/loans`.
@@ -187,6 +191,7 @@ Lists accept `page` (default 1) and `limit` (default 10, at most 50) and answer 
 | PATCH | `/api/librarian/loans/:id/extend` | - | 200 (due date + 7 days); 400; 404; 409 already returned, already extended, or reserved by another student |
 | GET | `/api/librarian/loans` | `status`, `userId`, `page`, `limit` | 200; 400 |
 | GET | `/api/librarian/stats` | `top` (default 5, at most 20), `months` (default 12, at most 36) | 200 `{ mostBorrowedBooks, loansPerMonth, delay: { totalLoans, lateLoans, rate } }`; 400 |
+| POST | `/api/librarian/reminders/run` | - | 200 `{ enabled, sent, failed }` (sends the due-date reminders now; `enabled: false` without SMTP) |
 | GET | `/api/librarian/loans/overdue` | `page`, `limit` | 200 `{ loans, pagination, totalAccruedPenalty }`; 400 |
 
 ### Common errors
@@ -241,6 +246,8 @@ Start: `npm run dev` (reloads on changes) or `npm start`. Check `http://localhos
 | `DATA_DIR` | no | folder with the JSON files; default `backend/data` |
 | `JWT_SECRET` | **yes** | signing key, at least 32 characters; the server does not start without it |
 | `JWT_EXPIRES_IN` | no | token lifetime, default `15m` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | no | SMTP server for the reminder e-mails; without `SMTP_HOST` no e-mail is sent |
+| `REMINDER_CRON` | no | when the daily reminder job runs (cron expression, server time); default `0 8 * * *` |
 | `TRUST_PROXY` | production | number of proxies in front of the server (1 on Railway or Render) |
 | `LIBRARIAN_EMAIL`, `LIBRARIAN_PASSWORD_HASH`, `LIBRARIAN_NAME` | production, first start | the first librarian, created only when there are no accounts; the hash comes from `npm run create-user -- --print-hash` |
 

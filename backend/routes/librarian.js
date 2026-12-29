@@ -12,6 +12,7 @@ const { createBook, updateBook } = require('../services/bookService');
 const { STATUSES, parseCode, createCopy, setCopyStatus, listCopies } = require('../services/copyService');
 const { listStudents } = require('../services/userService');
 const { STATUSES: RESERVATION_STATUSES, listReservations } = require('../services/reservationService');
+const { sendDueReminders } = require('../services/reminderService');
 const { getStatistics, DEFAULT_TOP, DEFAULT_MONTHS } = require('../services/statsService');
 const { LOAN_STATUSES, registerLoan, registerLoanFromReservation, returnLoan, extendLoan, listLoans, listOverdueLoans } = require('../services/loanService');
 
@@ -206,6 +207,14 @@ router.get('/stats', (req, res) => {
   const top = queryPositiveInt(req.query.top, 'top', DEFAULT_TOP);
   const months = queryPositiveInt(req.query.months, 'months', DEFAULT_MONTHS);
   res.json({ success: true, ...getStatistics({ top, months }) });
+});
+
+/**
+ * POST /api/librarian/reminders/run - sends the due-date reminders now (the daily job does the same).
+ * 200 { enabled, sent, failed }; enabled is false when no SMTP server is configured.
+ */
+router.post('/reminders/run', async (req, res) => {
+  res.json({ success: true, ...(await sendDueReminders()) });
 });
 
 module.exports = router;

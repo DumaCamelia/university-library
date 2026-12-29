@@ -159,6 +159,7 @@ const extendLoan = (id, now = new Date()) => {
 
   loan.dueDate = extendDueDate(loan.dueDate);
   loan.extended = true;
+  delete loan.reminderSentAt; // new due date: a new reminder will be sent
   writeData('loans', loans);
   return toLoanView(loan);
 };
